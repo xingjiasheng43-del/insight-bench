@@ -1,0 +1,19 @@
+# Exclude heavy host dependencies, local runtime DBs, and secrets from Docker context
+.git
+.github
+.env
+.vscode
+.idea
+data/
+frontend/node_modules
+frontend/dist
+frontend/.tmp_build
+backend/.venv
+backend/tests/.test_data
+**/__pycache__
+*.pyc
+.pytest_cache
+pytest-of-*
+start.ps1
+*.md
+!README.md
