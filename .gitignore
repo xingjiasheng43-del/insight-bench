@@ -1,6 +1,6 @@
 # Local secrets & runtime data
 .env
-data/
+/data/
 *.db
 *.db-shm
 *.db-wal

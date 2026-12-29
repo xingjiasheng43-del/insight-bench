@@ -32,7 +32,18 @@ def seed_qianwen_template(force: bool = False) -> Dict[str, Any]:
     """Load the read-only Qianwen AI Glasses golden case into SQLite."""
     existing = get_project(QIANWEN_TEMPLATE_ID)
     if existing and not force:
-        return existing
+        # Auto-heal if an earlier container image omitted backend/seed_data/data/
+        claims_csv = SEED_DATA_DIR / "data" / "report_claims.csv"
+        existing_n = (existing.get("metrics") or {}).get("n_total", 0)
+        with get_conn() as conn:
+            claim_cnt = conn.execute(
+                "SELECT COUNT(*) FROM report_claims WHERE project_id = ?",
+                (QIANWEN_TEMPLATE_ID,),
+            ).fetchone()[0]
+        if (existing_n == 0 or claim_cnt == 0) and claims_csv.exists():
+            force = True
+        else:
+            return existing
     if existing and force:
         with get_conn() as conn:
             conn.execute("DELETE FROM projects WHERE id = ?", (QIANWEN_TEMPLATE_ID,))

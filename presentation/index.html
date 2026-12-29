@@ -1,0 +1,3333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>从单次 AI 调研到可复用的循证洞察台 · 千问 AI 眼镜 × InsightBench v2.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&family=Noto+Sans+SC:wght@200;300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* ============ 主题色(默认: 🔵 克莱因蓝 IKB) ============
+       切换主题: 从 references/themes-swiss.md 复制对应的 :root 块
+       整体替换标有"主题色"注释的所有变量,其他散落的 var() 引用无需逐处改 */
+    --paper:#fafaf8;          /* 主底色: 高级灰白 */
+    --paper-rgb:250,250,248;
+    --ink:#0a0a0a;            /* 文字主色: 近黑 */
+    --ink-rgb:10,10,10;
+    --grey-1:#f0f0ee;         /* 浅灰底 */
+    --grey-2:#d4d4d2;         /* 中灰(分割线) */
+    --grey-3:#737373;         /* 暗灰(辅助文字) */
+    --accent:#002FA7;         /* 高亮色: 克莱因蓝 IKB */
+    --accent-rgb:0,47,167;
+    --accent-on:#ffffff;      /* accent 上的反色文字 */
+    --accent-bright:#5B7BFF;  /* 暗底高亮: IKB 提亮版 */
+
+    /* ============ Carbon 文本角色 token (role-based,代替 opacity) ============
+       亮底:  primary 主文 / secondary 次文 / helper 辅助 / placeholder 占位
+       暗底:  inverse 自动反向 */
+    --text-primary:#0a0a0a;        /* = ink, 100% */
+    --text-secondary:#525252;      /* gray 70 */
+    --text-helper:#737373;         /* gray 60 */
+    --text-placeholder:#a3a3a3;    /* gray 40 */
+    --text-on-color:#ffffff;       /* accent/dark 反色 */
+    --border-subtle:#e0e0e0;       /* gray 20, 极细分隔 */
+    --border-strong:#a3a3a3;       /* gray 40, 强分隔 */
+
+    /* ============ 字体(跨主题固定) ============ */
+    --sans:"Inter","Helvetica Neue","Helvetica","Arial","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+    --sans-zh:"PingFang SC","Hiragino Sans GB","Source Han Sans SC","Noto Sans SC","Microsoft YaHei UI","Microsoft YaHei","微软雅黑",sans-serif;
+    --mono:"JetBrains Mono","IBM Plex Mono","SF Mono","Cascadia Code","Consolas","Courier New",ui-monospace,monospace;
+
+    /* ============ Carbon 2x Grid 间距模数 (基础 8px) ============
+       参考: https://carbondesignsystem.com/elements/2x-grid/overview/
+       任何 padding/gap/margin 优先用这套 token,确保 8px 基线对齐 */
+    --sp-3:8px;     /* 02 token */
+    --sp-4:12px;    /* 03 */
+    --sp-5:16px;    /* 04 */
+    --sp-6:24px;    /* 05 */
+    --sp-7:32px;    /* 06 */
+    --sp-8:40px;    /* 07 */
+    --sp-9:48px;    /* 08 */
+    --sp-10:64px;   /* 09 */
+    --sp-11:80px;   /* 10 */
+    --sp-12:96px;   /* 11 */
+    --sp-13:160px;  /* 12 */
+
+    /* ============ Carbon Motion tokens ============
+       https://carbondesignsystem.com/guidelines/motion/overview/
+       两套体系:productive (功能) 短 + 锐 / expressive (叙事) 长 + 软 */
+    --ease-prod:cubic-bezier(.2,0,.38,.9);          /* productive standard */
+    --ease-exp:cubic-bezier(.4,.14,.3,1);            /* expressive standard */
+    --ease-entry-prod:cubic-bezier(0,0,.38,.9);     /* productive entrance */
+    --ease-entry-exp:cubic-bezier(0,0,.3,1);         /* expressive entrance */
+    --dur-fast-1:.07s;   /* 70ms */
+    --dur-fast-2:.11s;   /* 110ms */
+    --dur-mod-1:.15s;    /* 150ms */
+    --dur-mod-2:.24s;    /* 240ms */
+    --dur-slow-1:.4s;    /* 400ms */
+    --dur-slow-2:.7s;    /* 700ms */
+
+    /* 底部分页组件安全区: 主内容最低处不要进入这条区域 */
+    --nav-safe-bottom:8vh;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{
+    width:100%;height:100%;overflow:hidden;
+    background:var(--paper);color:var(--ink);
+    font-family:var(--sans),var(--sans-zh);
+    font-feature-settings:"ss01","cv11";
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility
+  }
+
+  /* ============ WebGL 网格背景 ============ */
+  canvas.bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;opacity:.55;mix-blend-mode:multiply;pointer-events:none}
+  body.dark-bg canvas.bg{mix-blend-mode:screen;opacity:.42}
+  body.low-power canvas.bg,
+  body.low-power canvas.ascii-bg{display:none!important}
+
+  /* ============ Deck 容器 + 翻页 ============ */
+  #deck{position:fixed;inset:0;width:10000vw;height:100vh;display:flex;flex-wrap:nowrap;transition:transform .9s cubic-bezier(.77,0,.175,1);z-index:10;will-change:transform}
+  .slide{
+    width:100vw;height:100vh;flex:0 0 100vw;
+    position:relative;
+    padding:5.5vh 5vw 7vh 5vw;
+    display:flex;flex-direction:column;
+    overflow:hidden;
+    background:var(--paper);color:var(--ink);
+  }
+  .slide.grey{background:var(--grey-1)}
+  .slide.dark{background:var(--ink);color:var(--paper)}
+  .slide.dark .grey-only{display:none}
+  .slide.accent{background:var(--accent);color:var(--accent-on)}
+  .slide.accent .accent-block{background:var(--accent-on);color:var(--accent)}
+
+  /* Hero 页透出网格背景多一点 */
+  .slide.hero{background:transparent}
+  .slide.hero.grey{background:rgba(var(--paper-rgb),.86);backdrop-filter:blur(1px)}
+  .slide.hero.dark{background:rgba(var(--ink-rgb),.92);color:var(--paper)}
+
+  /* ============ 装饰: 极细分隔线 + 点阵矩阵 ============ */
+  .rule{width:100%;height:1px;background:currentColor;opacity:.18;margin:0}
+  .rule.thick{height:2px;opacity:.85}
+  .rule.accent{background:var(--accent);opacity:1;height:2px}
+  .rule.v{width:1px;height:100%;margin:0}
+
+  /* 点阵矩阵 (dot matrix) - 用 radial-gradient */
+  .dots{
+    background-image:radial-gradient(currentColor 1px, transparent 1px);
+    background-size:12px 12px;
+    background-position:0 0;
+    opacity:.18;
+  }
+  .dots-fine{
+    background-image:radial-gradient(currentColor 0.8px, transparent 0.8px);
+    background-size:8px 8px;
+    opacity:.14;
+  }
+  .dots-bold{
+    background-image:radial-gradient(currentColor 1.4px, transparent 1.4px);
+    background-size:18px 18px;
+    opacity:.22;
+  }
+
+  /* ============ Chrome (顶部 meta) + Foot (底部) ============ */
+  .chrome{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    font-family:var(--mono);
+    font-size:14px;letter-spacing:.16em;text-transform:uppercase;
+    opacity:.7;margin-bottom:auto
+  }
+  .chrome .l,.chrome .r{display:flex;gap:1.6em;align-items:center}
+  .chrome .sep{width:24px;height:1px;background:currentColor;opacity:.5}
+
+  .foot{
+    margin-top:auto;
+    display:flex;justify-content:space-between;align-items:flex-end;
+    font-family:var(--mono);
+    font-size:14px;letter-spacing:.14em;text-transform:uppercase;
+    opacity:.55;
+    padding-top:2vh;
+    border-top:1px solid currentColor;
+    border-color:rgba(127,127,127,.25)
+  }
+  .foot .nb{font-family:var(--sans);font-weight:600;letter-spacing:.04em}
+
+  /* ============ Tag / Kicker / Meta 标签 ============ */
+  .kicker{
+    font-family:var(--mono);
+    font-size:14px;letter-spacing:.24em;text-transform:uppercase;
+    opacity:.65;margin-bottom:2.4vh;
+    display:inline-flex;align-items:center;gap:.8em
+  }
+  .kicker::before{
+    content:"";width:24px;height:1px;background:currentColor;opacity:.6
+  }
+  .kicker.no-line::before{display:none}
+  .kicker.accent{color:var(--accent);opacity:1;font-weight:600}
+
+  .tag{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:14px;letter-spacing:.18em;text-transform:uppercase;
+    padding:5px 10px;border:1px solid currentColor;opacity:.85
+  }
+  .tag.solid{background:currentColor;color:var(--paper);border-color:transparent}
+  .tag.accent{background:var(--accent);color:var(--accent-on);border-color:transparent;opacity:1}
+
+  /* ============ 标题层级 (无衬线 · 极轻字重 · 极致字号对比) ============ */
+  .h-hero{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:200;
+    font-size:11vw;
+    line-height:.92;
+    letter-spacing:-.04em;
+  }
+  .h-hero-zh{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:200;
+    font-size:8.4vw;
+    line-height:.96;
+    letter-spacing:-.025em;
+  }
+  .h-xl{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:200;
+    font-size:6vw;
+    line-height:1;
+    letter-spacing:-.03em;
+  }
+  .h-xl-zh{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:200;
+    font-size:5vw;
+    line-height:1.05;
+    letter-spacing:-.025em;
+  }
+  .h-md{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:300;
+    font-size:2.6vw;
+    line-height:1.18;
+    letter-spacing:-.015em;
+  }
+  .h-sub{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:2.2vw;
+    line-height:1.3;
+    letter-spacing:-.01em;
+    opacity:.7;
+  }
+
+  /* ============ 正文 / 引语 / 元数据 ============ */
+  .lead{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:1.55vw;
+    line-height:1.4;
+    letter-spacing:-.005em;
+    opacity:.86;
+  }
+  .body{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:max(18px,1.08vw);
+    line-height:1.6;
+    letter-spacing:0;
+    opacity:.78;
+  }
+  .body-sm{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:max(16px,.92vw);
+    line-height:1.55;
+    opacity:.7;
+  }
+  .meta{
+    font-family:var(--mono);
+    font-size:max(14px,.82vw);
+    letter-spacing:.18em;text-transform:uppercase;
+    opacity:.6;
+  }
+  .meta-row{
+    display:flex;gap:1.4em;align-items:baseline;flex-wrap:wrap;
+    font-family:var(--mono);
+    font-size:max(14px,.88vw);letter-spacing:.16em;text-transform:uppercase;
+    opacity:.65;
+  }
+  .meta-row span:not(.dot){display:inline-block}
+  .meta-row .dot{
+    display:inline-block;width:4px;height:4px;border-radius:50%;
+    background:currentColor;opacity:.5;vertical-align:middle
+  }
+
+  /* ============ KPI Hero (视觉英雄数据) ============ */
+  .kpi-hero{
+    font-family:var(--sans);
+    font-weight:800;
+    font-size:22vw;
+    line-height:.82;
+    letter-spacing:-.05em;
+    font-feature-settings:"tnum","ss01";
+  }
+  .kpi-hero .unit{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:500;
+    font-size:.18em;
+    letter-spacing:0;
+    opacity:.5;
+    margin-left:.12em;
+    vertical-align:.5em;
+  }
+  .kpi-hero.accent{color:var(--accent)}
+  .kpi-big{
+    font-family:var(--sans);
+    font-weight:800;
+    font-size:11vw;
+    line-height:.85;
+    letter-spacing:-.04em;
+    font-feature-settings:"tnum"
+  }
+  .kpi-mid{
+    font-family:var(--sans);
+    font-weight:700;
+    font-size:6vw;
+    line-height:.88;
+    letter-spacing:-.03em;
+    font-feature-settings:"tnum"
+  }
+
+  /* ============ Stat Card (数据卡片 · 极简) ============ */
+  .stat-card{
+    display:flex;flex-direction:column;
+    gap:.6vh;align-items:flex-start;
+    padding-top:1.6vh;
+    border-top:2px solid currentColor;
+  }
+  .stat-card.thin{border-top-width:1px;border-color:rgba(127,127,127,.4)}
+  .stat-card.accent-top{border-top-color:var(--accent);border-top-width:3px}
+  .stat-card .stat-label{
+    font-family:var(--mono);
+    font-size:max(14px,.82vw);
+    letter-spacing:.24em;text-transform:uppercase;
+    opacity:.6;
+  }
+  .stat-card .stat-nb{
+    font-family:var(--sans);
+    font-weight:800;
+    font-size:5.6vw;
+    line-height:.88;
+    letter-spacing:-.035em;
+    font-feature-settings:"tnum";
+    margin-top:.4vh;
+  }
+  .stat-card .stat-nb .stat-unit{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:500;
+    font-size:.32em;
+    letter-spacing:0;
+    opacity:.6;
+    margin-left:.14em;
+    vertical-align:.4em;
+  }
+  .stat-card .stat-note{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:max(16px,.98vw);
+    line-height:1.5;
+    opacity:.7;
+    margin-top:.6vh;
+  }
+  .grid-4 .stat-card .stat-nb{font-size:4.6vw}
+  .grid-3 .stat-card .stat-nb{font-size:6.4vw}
+  .grid-6 .stat-card .stat-nb{font-size:4vw}
+
+  /* ============ Accent Block (高亮色块包裹内容) ============ */
+  .accent-block{
+    background:var(--accent);color:var(--accent-on);
+    padding:2.4vh 2vw;
+  }
+  .accent-block.tight{padding:1.4vh 1.4vw}
+  .accent-block .h-md,.accent-block .h-xl,.accent-block .kpi-mid{color:var(--accent-on)}
+
+  .ink-block{
+    background:var(--ink);color:var(--paper);
+    padding:2.4vh 2vw
+  }
+  .grey-block{
+    background:var(--grey-1);
+    padding:2.4vh 2vw
+  }
+
+  /* 高亮文字 (mark 风格) */
+  .mark{
+    background:var(--accent);color:var(--accent-on);
+    padding:0 .2em;
+    box-decoration-break:clone;
+    -webkit-box-decoration-break:clone;
+  }
+  .mark.ink{background:var(--ink);color:var(--paper)}
+  .underline-accent{
+    background-image:linear-gradient(to bottom, transparent 70%, var(--accent) 70%, var(--accent) 96%, transparent 96%);
+    padding:0 .05em
+  }
+
+  /* ============ Pipeline / Step ============ */
+  .pipeline-section{margin-top:3.2vh;padding-top:2.2vh;border-top:1px solid rgba(127,127,127,.3)}
+  .pipeline-section:first-of-type{border-top:0;padding-top:0;margin-top:2.4vh}
+  .pipeline-label{
+    font-family:var(--mono);
+    font-size:max(14px,.84vw);
+    letter-spacing:.24em;text-transform:uppercase;
+    opacity:.6;margin-bottom:1.8vh;
+  }
+  .pipeline{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:1vw;
+  }
+  .pipeline[data-cols="3"]{grid-template-columns:repeat(3,1fr)}
+  .pipeline[data-cols="4"]{grid-template-columns:repeat(4,1fr)}
+  .pipeline[data-cols="6"]{grid-template-columns:repeat(6,1fr)}
+  .step{
+    display:flex;flex-direction:column;gap:.6vh;
+    padding-top:1.2vh;
+    border-top:2px solid currentColor;
+  }
+  .step.accent-top{border-top-color:var(--accent);border-top-width:3px}
+  .step-nb{
+    font-family:var(--mono);
+    font-weight:500;
+    font-size:max(14px,1vw);
+    opacity:.5;letter-spacing:.04em
+  }
+  .step-title{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:700;
+    font-size:1.4vw;
+    letter-spacing:-.01em;
+    line-height:1.2;
+  }
+  .step-desc{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:400;
+    font-size:max(16px,.94vw);
+    line-height:1.45;
+    opacity:.7;
+  }
+
+  /* ============ 网格系统 (模块化网格) ============ */
+  .frame{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .frame.grid-2-7-5,
+  .frame.grid-2-6-6,
+  .frame.grid-2-8-4,
+  .frame.grid-2-4-8,
+  .frame.grid-3-3,
+  .frame.grid-12,
+  .frame.grid-6,
+  .frame.grid-4,
+  .frame.grid-3{display:grid}
+
+  /* 12 列模块化网格 (瑞士风核心) */
+  .grid-12{
+    display:grid;
+    grid-template-columns:repeat(12,1fr);
+    gap:2vh 1.2vw;
+    align-items:start;
+  }
+  .span-2{grid-column:span 2}
+  .span-3{grid-column:span 3}
+  .span-4{grid-column:span 4}
+  .span-5{grid-column:span 5}
+  .span-6{grid-column:span 6}
+  .span-7{grid-column:span 7}
+  .span-8{grid-column:span 8}
+  .span-9{grid-column:span 9}
+  .span-12{grid-column:span 12}
+
+  /* 经典分栏 */
+  .grid-2-7-5{display:grid;grid-template-columns:7fr 5fr;gap:3vw 4vh;align-items:start}
+  .grid-2-6-6{display:grid;grid-template-columns:1fr 1fr;gap:3vw 4vh;align-items:start}
+  .grid-2-8-4{display:grid;grid-template-columns:8fr 4fr;gap:3vw 4vh;align-items:start}
+  .grid-2-4-8{display:grid;grid-template-columns:4fr 8fr;gap:3vw 4vh;align-items:start}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:3vw 4vh;align-items:start}
+  .grid-3-3{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(0,1fr);gap:2.4vh 2vw}
+  .grid-4{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:3vh 3vw;flex:1;align-content:center}
+  .grid-6{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:3vh 2.4vw;flex:1;align-content:center}
+
+  /* 工具类 */
+  .col{display:flex;flex-direction:column;gap:2vh}
+  .row{display:flex;align-items:center;gap:2vw}
+  .fill{flex:1}
+  .center{align-items:center;justify-content:center;text-align:center}
+  .right{text-align:right;justify-self:end}
+  .top{align-self:start}
+  .bottom{align-self:end}
+  .va-center{align-self:center}
+  .nowrap{white-space:nowrap}
+
+  /* 非对称定位 */
+  .pos-absolute{position:absolute}
+  .bottom-left{position:absolute;left:5vw;bottom:8vh;max-width:50vw}
+  .bottom-right{position:absolute;right:5vw;bottom:8vh;max-width:50vw;text-align:right}
+  .top-right{position:absolute;right:5vw;top:5.5vh;text-align:right}
+  .top-left{position:absolute;left:5vw;top:5.5vh}
+
+  /* ============ Callout (引用框 · 极简) ============ */
+  .callout{
+    padding:2vh 2vw;
+    border-left:3px solid var(--accent);
+    font-family:var(--sans),var(--sans-zh);
+    font-size:max(14px,1vw);
+    line-height:1.55;
+    opacity:.9;
+  }
+  .callout.ink{border-left-color:currentColor}
+  .callout .cite,.callout .callout-src{
+    display:block;margin-top:1.2vh;
+    font-family:var(--mono);
+    font-size:14px;letter-spacing:.16em;text-transform:uppercase;
+    opacity:.6;
+  }
+
+  /* ============ Icons (Lucide via CDN) ============ */
+  .ico{width:1em;height:1em;display:inline-block;vertical-align:-.12em;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .ico-lg,.ico-md,.ico-sm{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+  .ico-lg{width:2.4vw;height:2.4vw;stroke-width:1.4;display:inline-block}
+  .ico-md{width:1.6vw;height:1.6vw;stroke-width:1.6;display:inline-block;vertical-align:-.4em}
+  .ico-sm{width:1vw;height:1vw;stroke-width:1.8;display:inline-block;vertical-align:-.15em;opacity:.7}
+
+  /* ============ 几何小图标 (装饰) ============ */
+  .geo-dot{width:.7vw;height:.7vw;border-radius:50%;background:var(--accent);display:inline-block;vertical-align:middle}
+  .geo-square{width:.7vw;height:.7vw;background:var(--accent);display:inline-block;vertical-align:middle}
+  .geo-line{width:2vw;height:2px;background:var(--accent);display:inline-block;vertical-align:middle}
+  .geo-circle-o{width:.9vw;height:.9vw;border:2px solid currentColor;border-radius:50%;display:inline-block;vertical-align:middle}
+
+  /* ============ 图片 frame-img ============ */
+  .frame-img{overflow:hidden;position:relative;background:var(--paper);box-sizing:border-box;width:100%}
+  .slide.dark .frame-img{background:rgba(255,255,255,.06)}
+  .frame-img > img{width:100%;height:100%;object-fit:cover;object-position:center center;display:block}
+  .frame-img.fit-contain > img{object-fit:contain;object-position:center center}
+  .frame-img.pos-top > img{object-position:top center}
+  .frame-img.pos-face > img{object-position:center 35%}
+  .frame-img.r-16x9{aspect-ratio:16/9;max-height:64vh}
+  .frame-img.r-21x9{aspect-ratio:21/9;max-height:54vh}
+  .frame-img.r-16x10{aspect-ratio:16/10;max-height:56vh}
+  .frame-img.r-4x3{aspect-ratio:4/3;max-height:56vh}
+  .frame-img.r-3x2{aspect-ratio:3/2;max-height:46vh}
+  .frame-img.r-3x4{aspect-ratio:3/4;max-height:60vh}
+  .frame-img.r-1x1{aspect-ratio:1/1;max-height:50vh}
+  .frame-img.h-16{height:16vh}
+  .frame-img.h-18{height:18vh}
+  .frame-img.h-22{height:22vh}
+  .frame-img.h-26{height:26vh}
+  .frame-img.h-28{height:28vh}
+  .frame-img.h-32{height:32vh}
+  .frame-img.swiss-lined{border-top:2px solid var(--accent)}
+  .frame-img.swiss-keyline{border:0}
+
+  /* P22 Image Hero: 下半屏内容区必须和图片拉开距离,不要贴在图下沿 */
+  .image-hero-body{
+    display:grid;grid-template-columns:6fr 6fr;gap:3vw;
+    padding:6.6vh 5vw 4.4vh;flex:1;align-content:start
+  }
+  .image-hero-stats{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:2vw;align-items:start
+  }
+  .img-cap{
+    display:block;margin-top:.8vh;
+    font-family:var(--mono);
+    font-size:max(14px,.82vw);
+    letter-spacing:.2em;text-transform:uppercase;
+    opacity:.6;
+  }
+  figure.frame-img,figure.tile{margin:0;display:flex;flex-direction:column;min-width:0}
+  figure.tile > .frame-img{flex:0 0 auto}
+
+  /* 瑞士风图文混排: 只用直角、发丝线、单一 accent；图像容器不加圆角/阴影 */
+  .swiss-img-split{display:grid;grid-template-columns:5fr 7fr;gap:3vw;align-items:start;flex:1;min-height:0}
+  .swiss-img-split.reverse{grid-template-columns:7fr 5fr}
+  .swiss-img-split.align-bottom{align-items:end}
+  .swiss-img-split.align-bottom .swiss-img-copy{align-self:end}
+  .swiss-img-split.align-image-bottom{align-items:end;padding-bottom:var(--nav-safe-bottom)}
+  .swiss-img-split.align-image-bottom .swiss-img-copy{align-self:end}
+  .swiss-img-split.align-image-bottom figure.tile{align-self:end;position:relative}
+  .swiss-img-split.align-image-bottom figure.tile > .swiss-img-caption{
+    position:absolute;left:0;right:0;top:calc(100% + var(--sp-4));margin-top:0
+  }
+  .nav-safe-bottom{padding-bottom:var(--nav-safe-bottom)}
+  .nav-safe-bottom-tight{padding-bottom:calc(var(--nav-safe-bottom) * .65)}
+  .swiss-img-copy{display:flex;flex-direction:column;gap:var(--sp-6);min-width:0}
+  .swiss-img-copy .rule{margin:0}
+  .swiss-img-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-5);align-items:start;margin-top:var(--sp-7)}
+  .swiss-img-grid.two{grid-template-columns:repeat(2,1fr)}
+  .swiss-img-grid.tight{margin-top:0}
+  .swiss-img-caption{
+    display:flex;justify-content:space-between;gap:var(--sp-5);
+    margin-top:var(--sp-4);
+    font-family:var(--mono);font-size:max(14px,.74vw);
+    letter-spacing:.16em;text-transform:uppercase;color:var(--text-helper);
+    border-top:1px solid var(--border-subtle);padding-top:var(--sp-4)
+  }
+  .swiss-img-caption strong{
+    font-family:var(--sans),var(--sans-zh);font-size:max(16px,.9vw);
+    font-weight:600;letter-spacing:0;text-transform:none;color:var(--text-primary)
+  }
+
+  /* ============ Bar Chart (扁平几何图表) ============ */
+  .bar-chart{display:flex;flex-direction:column;gap:1.4vh}
+  .bar-row{display:grid;grid-template-columns:8em 1fr 4em;gap:1.4vw;align-items:center}
+  .bar-row .bar-label{font-family:var(--mono);font-size:max(14px,.84vw);letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+  .bar-row .bar-track{height:14px;background:rgba(127,127,127,.18);position:relative}
+  .bar-row .bar-fill{height:100%;background:var(--accent);position:absolute;left:0;top:0}
+  .bar-row .bar-fill.ink{background:currentColor}
+  .bar-row .bar-value{font-family:var(--sans);font-weight:700;font-size:max(16px,1.05vw);text-align:right;font-feature-settings:"tnum"}
+
+  /* ============ 导航 ============ */
+  /* 底部分页导航: 仅保留方块本身,无背景无描边 */
+  #nav{position:fixed;left:50%;bottom:2vh;transform:translateX(-50%);z-index:30;display:flex;gap:10px;padding:0;background:transparent;border:0}
+  #nav .dot{width:6px;height:6px;background:rgba(0,0,0,.28);cursor:pointer;transition:all .25s ease;border:0;padding:0;border-radius:0}
+  #nav .dot:hover{background:rgba(0,0,0,.55)}
+  #nav .dot.active{background:var(--accent);width:18px}
+  body.dark-bg #nav .dot{background:rgba(255,255,255,.32)}
+  body.dark-bg #nav .dot.active{background:var(--accent)}
+
+  #hint{position:fixed;bottom:2.4vh;right:2.5vw;z-index:30;font-family:var(--mono);font-size:14px;letter-spacing:.14em;text-transform:uppercase;opacity:.4;color:var(--ink-tint, currentColor)}
+  body.dark-bg #hint{color:var(--paper);opacity:.4}
+  body.low-power #hint{color:var(--accent);opacity:.72}
+  body.dark-bg.low-power #hint{color:var(--paper);opacity:.72}
+
+  /* ESC 索引页: 动画元素强制可见 (覆盖 motion-ready 的 opacity:0) */
+  #overview [data-anim]{opacity:1!important;transform:none!important}
+  #overview .slide *{animation:none!important;transition:none!important}
+
+  /* 统一卡片样式 token: card-fill (默认灰底 · 中性) + card-ink (反转高对比) + card-accent (单一焦点) */
+  .card-fill{background:#f5f5f4;border:0;color:var(--text-primary)}
+  .card-ink{background:var(--ink);border:0;color:var(--paper)}
+  .card-ink .t-meta,.card-ink .t-cat{color:rgba(255,255,255,.6)}
+  .card-accent{background:var(--accent);border:0;color:var(--accent-on)}
+  .card-accent .t-meta,.card-accent .t-cat{color:var(--accent-on)}
+
+  /* ============ 动效 (与原模板一致) ============ */
+  [data-anim]{opacity:1}
+  body.motion-ready [data-anim]{opacity:0}
+  body.motion-ready [data-anim="left"]{transform:translateX(-24px)}
+  body.motion-ready [data-anim="right"]{transform:translateX(24px)}
+  body.motion-ready [data-anim="line"]{opacity:0;transform:translateY(10px)}
+  body.motion-ready [data-animate="pipeline"] [data-anim]{opacity:.15}
+  body.low-power #deck{transition:none!important}
+  body.low-power *,
+  body.low-power *::before,
+  body.low-power *::after{animation:none!important;transition:none!important}
+  body.low-power.motion-ready [data-anim],
+  body.low-power [data-anim]{opacity:1!important;transform:none!important}
+
+  /* ============================================================
+     ↓↓↓ V2 EXTENSIONS · Canvas Mode + 参考图新类
+     验证效果后沉淀回 template-swiss.html
+     ============================================================ */
+
+  /* Windows 适配:雅黑没有 ExtraLight 200,中文大字号字重补偿 */
+  body.is-win .name-mega,
+  body.is-win .num-mega,
+  body.is-win .kpi-thin,
+  body.is-win .tl-node .multi{
+    font-weight:300;letter-spacing:-.02em;
+  }
+  body.is-win [style*="font-weight:200"]{font-weight:300 !important}
+
+  /* 全屏铺满模式 · 关闭 WebGL · 卡片即页面 */
+  body.canvas-mode{background:var(--paper)}
+  body.canvas-mode canvas.bg{display:none !important}
+  body.canvas-mode .slide{background:var(--paper);padding:0;align-items:stretch;justify-content:stretch}
+  body.canvas-mode .slide.hero{background:var(--paper)}
+
+  .canvas-card{
+    width:100vw;
+    height:100vh;
+    background:var(--paper);color:var(--ink);
+    padding:5.6vh 5vw 4.4vh;
+    display:flex;flex-direction:column;
+    position:relative;overflow:hidden;
+    box-shadow:none;
+    border-radius:0;
+  }
+  .slide.dark .canvas-card{background:var(--ink);color:var(--paper)}
+  .slide.accent .canvas-card{background:var(--accent);color:var(--accent-on)}
+  .slide.grey .canvas-card{background:var(--grey-1);color:var(--ink)}
+  .slide.split .canvas-card{padding:0;flex-direction:row}
+
+  /* ============ ASCII 点阵呼吸场 · IKB 封面/封底专用 ============
+     用法:在 .canvas-card(或 split .half.b-accent)内首位插入 <canvas class="ascii-bg" aria-hidden="true">.
+     动画由本文件底部的 ASCII IIFE 自动启动,所有 canvas.ascii-bg 都会被扫到.
+     其他内容靠 .canvas-card > *:not(.ascii-bg){z-index:1} 自动浮在上层. */
+  canvas.ascii-bg{
+    position:absolute;inset:0;width:100%;height:100%;
+    pointer-events:none;z-index:0;
+    mix-blend-mode:screen;opacity:.92;
+  }
+  .canvas-card > *:not(.ascii-bg){position:relative;z-index:1}
+  .slide.accent .canvas-card .chrome-min{color:rgba(255,255,255,.62)}
+  .slide.accent .canvas-card .t-meta{color:rgba(255,255,255,.7)}
+  .split-half > .half.b-accent .chrome-min{color:rgba(255,255,255,.62)}
+
+  /* 编号目录页 · 超大数字 + 国家名风格 — 越大越细 */
+  .num-mega{
+    font-family:var(--sans);font-weight:200;
+    font-size:9vw;line-height:1;letter-spacing:-.04em;
+    font-feature-settings:"tnum"
+  }
+  .num-mega.thin{font-weight:200}
+  .name-mega{
+    font-family:var(--sans);font-weight:200;
+    font-size:9vw;line-height:1;letter-spacing:-.035em;
+  }
+  .name-mega.muted{color:var(--grey-3)}
+
+  /* 细体超大 KPI — 字号越大权重越低 */
+  .kpi-thin{
+    font-family:var(--sans);font-weight:200;
+    font-size:14vw;line-height:.92;letter-spacing:-.045em;
+    font-feature-settings:"tnum"
+  }
+  .kpi-thin .unit{font-size:.3em;font-weight:300;opacity:.55;margin-left:.15em;vertical-align:.6em}
+  .kpi-thin.accent{color:var(--accent)}
+  .kpi-thin-sm{
+    font-family:var(--sans);font-weight:250;
+    font-size:5.6vw;line-height:1.04;letter-spacing:-.03em;
+    font-feature-settings:"tnum"
+  }
+  .kpi-thin-sm .unit{font-size:.3em;font-weight:300;opacity:.55;margin-left:.12em;vertical-align:.45em}
+
+  /* 4 列细线 KPI 行 — 顶部一根 hairline,内部不再加竖线 */
+  /* 4 列 KPI: 用纵向分割线建立网格感 (Carbon 2x grid 模数) */
+  .kpi-row-4{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:0;padding-top:2.4vh;
+    border-top:1px solid var(--grey-2)
+  }
+  .kpi-row-4 > .kpi-cell{
+    padding:1.6vh 1.6vw 0;
+    border-left:1px solid var(--grey-2)
+  }
+  .kpi-row-4 > .kpi-cell:first-child{padding-left:0;border-left:none}
+  .kpi-cell .lbl{font-family:var(--mono);font-size:max(14px,.78vw);letter-spacing:.18em;text-transform:uppercase;opacity:.55;margin-bottom:1.2vh}
+  .kpi-cell .nb{font-family:var(--sans);font-weight:250;font-size:3.2vw;line-height:1;letter-spacing:-.025em;font-feature-settings:"tnum"}
+  .kpi-cell .nb .unit{font-size:.32em;font-weight:300;opacity:.6;margin-left:.1em;vertical-align:.4em}
+  .kpi-cell .note{font-family:var(--sans),var(--sans-zh);font-size:max(16px,.92vw);line-height:1.5;opacity:.7;margin-top:1.2vh}
+
+  /* 时间线轴 — 通用 axis token, 横纵共享
+     axis 列 = 24px 固定宽,dot 直径 8px,绝对居中在 axis 列中线 (12px)
+     虚线绝对定位 left:12px,与 dot 中心严格对齐 */
+  .timeline-v{
+    --tl-axis-w:24px;        /* axis 列固定宽度 */
+    --tl-dot:8px;            /* 圆点直径 */
+    position:relative;margin-top:var(--sp-7)
+  }
+  .timeline-v::before{
+    content:"";position:absolute;
+    left:calc(var(--tl-axis-w) / 2);
+    transform:translateX(-50%);
+    top:var(--sp-5);bottom:var(--sp-5);
+    width:1px;
+    background:repeating-linear-gradient(to bottom,currentColor 0 4px,transparent 4px 8px);
+    opacity:.35;pointer-events:none;z-index:0
+  }
+  .tl-node{
+    position:relative;
+    display:grid;
+    grid-template-columns:var(--tl-axis-w) minmax(0,7em) minmax(0,7.6em) 1fr;
+    gap:0 var(--sp-5);
+    align-items:center;
+    padding:var(--sp-7) 0
+  }
+  /* 进度点: 纯色实心圆,无背景无描边,精确居中在 axis 列中线 */
+  .tl-node .dot{
+    width:var(--tl-dot);height:var(--tl-dot);
+    border-radius:50%;
+    background:currentColor;
+    justify-self:center;
+    z-index:1
+  }
+  .tl-node.accent .dot{background:var(--accent)}
+  .tl-node .yr{
+    font-family:var(--mono);font-weight:500;
+    font-size:max(14px,1vw);letter-spacing:.04em
+  }
+  .tl-node .multi{
+    font-family:var(--sans);font-weight:200;
+    font-size:clamp(28px,2.8vw,56px);
+    line-height:.95;letter-spacing:-.025em;
+    white-space:nowrap;
+    overflow:hidden;
+    min-width:0
+  }
+  .tl-node .multi .unit{
+    font-size:.36em;font-weight:300;opacity:.6;
+    margin-left:.2em;
+    vertical-align:.42em;
+    letter-spacing:0
+  }
+  .tl-node.accent .multi{color:var(--accent)}
+  .tl-node .desc{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:max(16px,.94vw);line-height:1.55;opacity:.78;
+    min-width:0
+  }
+
+  /* 横向时间线 (.timeline-h) — 与 .timeline-v 共享 axis token, 视觉语言一致 */
+  .timeline-h{
+    --tl-axis-w:8px;
+    --tl-dot:8px;
+    position:relative;
+    flex:1;
+    display:flex;align-items:center
+  }
+  .timeline-h::before{
+    content:"";position:absolute;
+    top:50%;left:5%;right:5%;height:1px;
+    transform:translateY(-50%);
+    background:repeating-linear-gradient(to right,currentColor 0 4px,transparent 4px 8px);
+    opacity:.35;pointer-events:none;z-index:0
+  }
+  .timeline-h .tl-row{
+    position:relative;width:100%;
+    display:grid;grid-template-columns:repeat(5,1fr);
+    align-items:center
+  }
+  .timeline-h .th-node{
+    position:relative;display:flex;justify-content:center
+  }
+  /* 横向 dot: 8px 纯色实心,无描边无阴影 (与 P2 保持一致) */
+  .timeline-h .th-node .dot{
+    width:var(--tl-dot);height:var(--tl-dot);
+    border-radius:50%;
+    background:var(--ink);
+    z-index:1;position:relative
+  }
+  .timeline-h .th-node.accent .dot{background:var(--accent)}
+  .timeline-h .th-node .label{
+    position:absolute;left:50%;transform:translateX(-50%);
+    width:13vw;text-align:center;
+    display:flex;flex-direction:column;gap:.4vh
+  }
+  .timeline-h .th-node.up .label{bottom:calc(50% + 22px)}
+  .timeline-h .th-node.down .label{top:calc(50% + 22px)}
+  .timeline-h .th-node .yr{
+    font-family:var(--mono);font-size:max(14px,.78vw);letter-spacing:.05em;
+    color:var(--text-helper);font-weight:500
+  }
+  .timeline-h .th-node.accent .yr{color:var(--accent)}
+  .timeline-h .th-node .name{
+    font-family:var(--sans);font-size:max(16px,1.05vw);font-weight:400;
+    color:var(--text-primary);line-height:1.2;letter-spacing:-.005em
+  }
+  .timeline-h .th-node.accent .name{color:var(--accent)}
+  .timeline-h .th-node .desc{
+    font-family:var(--sans),var(--sans-zh);font-size:max(14px,.84vw);
+    color:var(--text-secondary);font-weight:400;line-height:1.4
+  }
+
+  /* 几何图示 (参考图 5) — SVG-friendly 容器 */
+  .geo-icon{width:5vw;height:5vw;display:block;margin-bottom:2.2vh;color:var(--ink);flex-shrink:0}
+  .slide.dark .geo-icon{color:var(--paper)}
+  .geo-icon svg{width:100%;height:100%;overflow:visible}
+  .geo-icon .stroke{fill:none;stroke:currentColor;stroke-width:1.4}
+  .geo-icon .stroke-accent{fill:none;stroke:var(--accent);stroke-width:1.4}
+  .geo-icon .fill-accent{fill:var(--accent)}
+
+  /* 卡片网格 (参考图 1 卡片漂浮) — 在 canvas-card 内部再分卡 */
+  .sub-grid-3-2{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:1.4vh 1.4vw;flex:1;align-content:stretch;margin-top:3vh}
+  .sub-card{
+    background:var(--grey-1);
+    padding:2.4vh 1.6vw 2vh;
+    display:flex;flex-direction:column;
+    position:relative;border-radius:3px;
+    min-height:0
+  }
+  .slide.dark .sub-card{background:rgba(255,255,255,.06)}
+  .sub-card.accent{background:var(--accent);color:var(--accent-on)}
+  .sub-card.ink{background:var(--ink);color:var(--paper)}
+  .sub-card .nb-corner{
+    position:absolute;top:1.6vh;right:1.4vw;
+    font-family:var(--mono);font-size:max(14px,.8vw);
+    letter-spacing:.16em;opacity:.55
+  }
+  .sub-card .ttl{font-family:var(--sans),var(--sans-zh);font-weight:500;font-size:max(17px,1.5vw);line-height:1.2;letter-spacing:-.015em;margin-bottom:1vh}
+  .sub-card .desc{font-family:var(--sans),var(--sans-zh);font-size:max(16px,.94vw);line-height:1.55;opacity:.78;margin-top:auto}
+  .sub-card .lucide{width:2.4vw;height:2.4vw;stroke-width:1.4;color:currentColor;margin-bottom:1.6vh;flex-shrink:0}
+  .sub-card.accent .lucide{color:var(--accent-on)}
+
+  /* 三层架构纯色块拼图 (参考图 4 + 6) — 横排等高色块 */
+  .stack-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw;flex:1;margin-top:6vh;align-items:stretch}
+  .stack-block{
+    display:flex;flex-direction:column;
+    padding:3.2vh 1.8vw 2.4vh;
+    position:relative;
+    min-height:0
+  }
+  .stack-block.b-accent{background:var(--accent);color:var(--accent-on)}
+  .stack-block.b-grey{background:var(--grey-1);color:var(--ink)}
+  .stack-block.b-ink{background:var(--ink);color:var(--paper)}
+  .stack-block .layer-nb{font-family:var(--mono);font-size:max(14px,.84vw);letter-spacing:.18em;opacity:.65;margin-bottom:auto}
+  .stack-block .layer-icon{margin-bottom:1.6vh}
+  .stack-block .layer-icon svg{width:3vw;height:3vw}
+  .stack-block .layer-icon .stroke{fill:none;stroke:currentColor;stroke-width:1.6}
+  .stack-block .layer-ttl{font-family:var(--sans),var(--sans-zh);font-weight:400;font-size:max(17px,2vw);line-height:1.1;margin-top:1vh;letter-spacing:-.02em}
+  .stack-block .layer-desc{font-family:var(--sans),var(--sans-zh);font-weight:400;font-size:max(16px,.94vw);line-height:1.55;opacity:.88;margin-top:1.4vh}
+  .stack-block .lucide{width:2.6vw;height:2.6vw;stroke-width:1.4;margin-bottom:1.6vh;flex-shrink:0}
+  .stack-block .layer-tag{font-family:var(--mono);font-size:max(14px,.74vw);letter-spacing:.16em;text-transform:uppercase;opacity:.7;margin-top:1.6vh;border-top:1px solid currentColor;padding-top:1vh}
+
+  /* 不等高柱状 KPI 塔 (参考图 6) */
+  .bar-towers{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:1.2vw;flex:1;align-items:end;margin-top:auto
+  }
+  .bar-tower{
+    display:flex;flex-direction:column;justify-content:flex-end;
+    min-height:0;height:100%
+  }
+  .bar-tower .cap{
+    background:var(--grey-1);
+    height:5.6vh;
+    display:flex;align-items:center;justify-content:center;
+    margin-bottom:.4vh
+  }
+  .bar-tower .cap svg{width:1.6vw;height:1.6vw;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .bar-tower .body-block{
+    flex:0 1 auto;
+    padding:2vh 1.2vw 2vh;
+    display:flex;flex-direction:column;justify-content:flex-end;
+    min-height:18vh
+  }
+  .bar-tower .body-block.h-1{min-height:22vh}
+  .bar-tower .body-block.h-2{min-height:30vh}
+  .bar-tower .body-block.h-3{min-height:38vh}
+  .bar-tower .body-block.h-4{min-height:46vh}
+  /* 默认所有 KPI 塔统一为浅描边卡 — 不抢戏;只有 .b-accent 突出为 IKB */
+  .bar-tower .body-block{background:var(--paper);color:var(--ink);border:1px solid var(--grey-2)}
+  .bar-tower .body-block.b-accent{background:var(--accent);color:var(--accent-on);border-color:var(--accent)}
+  .bar-tower .lbl{font-family:var(--mono);font-size:max(14px,.82vw);letter-spacing:.16em;text-transform:uppercase;opacity:.65;margin-bottom:1vh}
+  .bar-tower .nb{font-family:var(--sans);font-weight:250;font-size:max(20px,2.8vw);line-height:1;letter-spacing:-.03em;font-feature-settings:"tnum"}
+  .bar-tower .body-block.b-accent .nb{font-weight:300}
+  .bar-tower .nb .unit{font-size:.36em;font-weight:300;opacity:.7;margin-left:.08em;vertical-align:.4em}
+  .bar-tower .sub{font-family:var(--sans),var(--sans-zh);font-size:max(16px,.92vw);opacity:.75;margin-top:1.2vh;line-height:1.5}
+  .bar-tower .cap{background:var(--grey-1);color:var(--ink)}
+  .bar-tower .lucide{width:1.6vw;height:1.6vw;stroke-width:1.4}
+
+  /* ============ Carbon Productive Type Tokens ============
+     用于 PPT 中的"productive 时刻": 列表、表格行、说明文、章节标签
+     固定 px 字号,密集紧凑;与 vw-based 的 Expressive 巨字形成双极对比 */
+
+  /* category label / eyebrow / section tag — small, bold, uppercase */
+  .t-cat{
+    font-family:var(--mono);
+    font-size:14px;font-weight:600;
+    letter-spacing:.15em;text-transform:uppercase;
+    color:var(--text-helper);line-height:1.3
+  }
+  .t-cat.accent{color:var(--accent)}
+  .t-cat.on-dark{color:rgba(255,255,255,.78)}
+
+  /* page chrome / breadcrumb / running header — extra-small mono */
+  .t-meta{
+    font-family:var(--mono);
+    font-size:14px;font-weight:500;
+    letter-spacing:.14em;text-transform:uppercase;
+    color:var(--text-helper);line-height:1.45
+  }
+
+  /* helper / caption — secondary text */
+  .t-helper{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:14px;font-weight:400;
+    color:var(--text-helper);line-height:1.5;
+    letter-spacing:.005em
+  }
+
+  /* body small — list items, table rows, captions */
+  .t-body-sm{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:16px;font-weight:400;
+    color:var(--text-secondary);line-height:1.55;
+    letter-spacing:0
+  }
+
+  /* body — paragraphs, descriptions */
+  .t-body{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:18px;font-weight:400;
+    color:var(--text-primary);line-height:1.5;
+    letter-spacing:-.005em
+  }
+
+  /* body emphasis — 强调正文 */
+  .t-body-emp{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:18px;font-weight:600;       /* SemiBold per Carbon */
+    color:var(--text-primary);line-height:1.5;
+    letter-spacing:-.005em
+  }
+
+  /* productive heading — section title within slide */
+  .t-h-prod{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:22px;font-weight:600;
+    color:var(--text-primary);line-height:1.4;
+    letter-spacing:-.01em
+  }
+
+  /* dark background variants */
+  .slide.dark .t-cat,.slide.dark .t-meta,.slide.dark .t-helper{color:rgba(255,255,255,.62)}
+  .slide.dark .t-body-sm{color:rgba(255,255,255,.78)}
+  .slide.dark .t-body,.slide.dark .t-body-emp,.slide.dark .t-h-prod{color:var(--paper)}
+  .split-half .half.b-ink .t-cat,.split-half .half.b-ink .t-meta,.split-half .half.b-ink .t-helper{color:rgba(255,255,255,.62)}
+  .split-half .half.b-ink .t-body-sm{color:rgba(255,255,255,.78)}
+  .split-half .half.b-ink .t-body,.split-half .half.b-ink .t-body-emp,.split-half .half.b-ink .t-h-prod{color:var(--paper)}
+
+  /* 斜杠点阵装饰 (参考图 6 左下) */
+  .hatch{
+    background-image:repeating-linear-gradient(135deg,currentColor 0 1px,transparent 1px 8px);
+    opacity:.55
+  }
+
+  /* ========== V3: 高级点阵装饰 — 圆点 / × 号 / 圆圈 ========== */
+  /* 实心圆点矩阵 — 用于大面积装饰 */
+  .dot-mat{
+    --d:14px;
+    background-image:radial-gradient(currentColor 1.4px,transparent 1.6px);
+    background-size:var(--d) var(--d);
+    background-position:0 0;
+    opacity:.5
+  }
+  .dot-mat.lg{--d:22px}
+  .dot-mat.xl{--d:34px}
+  .dot-mat.dense{--d:9px;opacity:.62}
+
+  /* 描边圆圈矩阵 — 工业感 */
+  .ring-mat{
+    --d:18px;
+    background-image:
+      radial-gradient(circle at 50% 50%,transparent 2px,currentColor 2px,currentColor 2.6px,transparent 2.7px);
+    background-size:var(--d) var(--d);
+    opacity:.55
+  }
+  .ring-mat.lg{--d:28px}
+
+  /* × 号矩阵 — SVG mask 实现真正的 × 网格平铺 */
+  .cross-mat{
+    --d:22px;
+    background-color:currentColor;
+    -webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'><g stroke='black' stroke-width='1.4' stroke-linecap='round' fill='none'><line x1='8' y1='8' x2='14' y2='14'/><line x1='14' y1='8' x2='8' y2='14'/></g></svg>");
+            mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'><g stroke='black' stroke-width='1.4' stroke-linecap='round' fill='none'><line x1='8' y1='8' x2='14' y2='14'/><line x1='14' y1='8' x2='8' y2='14'/></g></svg>");
+    -webkit-mask-size:var(--d) var(--d);
+            mask-size:var(--d) var(--d);
+    -webkit-mask-repeat:repeat;mask-repeat:repeat;
+    opacity:.42
+  }
+  .cross-mat.lg{--d:32px}
+
+  /* ========== V3: 几何水平柱状图 ========== */
+  /* 横向柱图: 标签列 + 柱体列 + 数值列 — 严格瑞士网格 */
+  .h-bar-chart{
+    display:grid;
+    grid-template-columns:11em minmax(0,1fr) 8em;
+    gap:1.6vh 1.6vw;
+    align-items:center;
+    margin-top:2.4vh;
+    font-feature-settings:"tnum"
+  }
+  .h-bar-chart .row-lbl{
+    font-family:var(--sans),var(--sans-zh);
+    font-weight:500;
+    font-size:max(14px,1vw);
+    letter-spacing:-.005em;
+    text-align:left
+  }
+  .h-bar-chart .row-track{
+    height:3.2vh;
+    background:var(--grey-1);
+    position:relative;
+    overflow:hidden
+  }
+  .h-bar-chart .row-fill{
+    height:100%;
+    background:var(--ink);
+    transition:width 1s cubic-bezier(.5,0,.2,1)
+  }
+  .h-bar-chart .row-fill.accent{background:var(--accent)}
+  .h-bar-chart .row-fill.grey{background:var(--grey-3)}
+  .h-bar-chart .row-val{
+    font-family:var(--sans);font-weight:250;
+    font-size:max(16px,1.5vw);
+    letter-spacing:-.02em;
+    line-height:1
+  }
+  .h-bar-chart .row-val .unit{
+    font-size:.5em;opacity:.55;font-weight:300;
+    margin-left:.15em;letter-spacing:.04em
+  }
+
+  /* 垂直柱图: 用于 KPI 对比页(章节 P8) */
+  .v-bar-chart{
+    display:grid;
+    grid-template-columns:repeat(var(--cols,4),1fr);
+    align-items:end;
+    gap:1.4vw;
+    height:50vh;
+    margin-top:3vh
+  }
+  .v-bar-chart .col{display:flex;flex-direction:column;gap:1.4vh;align-items:stretch;height:100%}
+  .v-bar-chart .col-bar{
+    flex:1 1 auto;
+    background:var(--grey-1);
+    border-top:2px solid var(--ink);
+    position:relative;
+    display:flex;align-items:flex-start;justify-content:center;
+    padding-top:1vh
+  }
+  .v-bar-chart .col-bar.accent{background:var(--accent);border-top-color:var(--accent);color:var(--accent-on)}
+  .v-bar-chart .col-bar.ink{background:var(--ink);color:var(--paper);border-top-color:var(--ink)}
+  .v-bar-chart .col-bar .v{
+    font-family:var(--sans);font-weight:250;
+    font-size:max(18px,1.6vw);letter-spacing:-.02em
+  }
+  .v-bar-chart .col-lbl{
+    font-family:var(--mono);font-size:max(14px,.78vw);
+    letter-spacing:.14em;text-transform:uppercase;opacity:.6;
+    text-align:center;flex:0 0 auto
+  }
+
+  /* 对仗对比双栏 (章节 P9) */
+  .duo-compare{
+    display:grid;grid-template-columns:1fr 1px 1fr;
+    gap:0 3.4vw;
+    flex:1;align-items:stretch;margin-top:8vh
+  }
+  .duo-compare .vrule{background:var(--grey-2);width:1px;align-self:stretch}
+  .duo-compare .col{display:flex;flex-direction:column;gap:1.6vh;padding:0 .4vw}
+  .duo-compare .col-tag{
+    font-family:var(--mono);font-size:max(14px,.78vw);
+    letter-spacing:.16em;text-transform:uppercase;
+    color:var(--grey-3);
+    display:flex;align-items:center;gap:.6vw
+  }
+  .duo-compare .col-tag .num{
+    font-weight:600;color:var(--ink);
+    border:1px solid var(--ink);
+    padding:.2em .6em;font-size:.92em
+  }
+  .duo-compare .col.accent .col-tag .num{color:var(--accent);border-color:var(--accent)}
+  .duo-compare .col-ttl{
+    font-family:var(--sans),var(--sans-zh);font-weight:200;
+    font-size:3.6vw;line-height:1;letter-spacing:-.03em
+  }
+  .duo-compare .col.accent .col-ttl{color:var(--accent)}
+  .duo-compare .col-desc{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:max(16px,1.04vw);line-height:1.55;opacity:.78;
+    max-width:30vw
+  }
+  .duo-compare .col-list{
+    list-style:none;display:flex;flex-direction:column;gap:1vh;
+    margin-top:auto;padding-top:2vh;border-top:1px solid var(--grey-2)
+  }
+  .duo-compare .col-list li{
+    font-family:var(--sans),var(--sans-zh);
+    font-size:max(16px,.94vw);line-height:1.5;
+    padding-left:1.4em;position:relative
+  }
+  .duo-compare .col-list li::before{
+    content:"";position:absolute;left:0;top:.6em;
+    width:.5em;height:1px;background:currentColor;opacity:.55
+  }
+  .duo-compare .col.accent .col-list li::before{background:var(--accent);opacity:1}
+
+  /* 半屏 statement (参考图 7) */
+  .split-half{display:grid;grid-template-columns:1fr 1fr;gap:0;flex:1;align-items:stretch}
+  .split-half > .half{padding:5vh 3.4vw;display:flex;flex-direction:column;min-width:0}
+  .split-half > .half.r-border{border-left:1px solid rgba(127,127,127,.22)}
+  .split-half > .half.b-grey{background:var(--grey-1)}
+  .split-half > .half.b-accent{background:var(--accent);color:var(--accent-on)}
+  .split-half > .half.b-ink{background:var(--ink);color:var(--paper)}
+
+  /* 极简页眉 — t-meta 风格 (Carbon productive label-01) */
+  .canvas-card .chrome-min{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    font-family:var(--mono);font-size:14px;font-weight:500;
+    letter-spacing:.14em;text-transform:uppercase;
+    color:var(--text-helper);
+    flex:0 0 auto;
+    margin-bottom:var(--sp-9);   /* 48px */
+  }
+  .canvas-card .chrome-min.tight{margin-bottom:var(--sp-7)}   /* 32px */
+  .canvas-card .chrome-min .l, .canvas-card .chrome-min .r{
+    max-width:48vw;line-height:1.5
+  }
+  .slide.dark .canvas-card .chrome-min,.split-half .half.b-ink .canvas-card .chrome-min{color:rgba(255,255,255,.62)}
+
+  /* 响应式降级 */
+  @media (max-width:900px){
+    .h-hero{font-size:16vw}
+    .h-hero-zh{font-size:13vw}
+    .h-xl{font-size:9vw}
+    .h-xl-zh{font-size:8vw}
+    .kpi-hero{font-size:32vw}
+    .kpi-big{font-size:16vw}
+    .pipeline{grid-template-columns:repeat(2,1fr)}
+    .grid-2-7-5,.grid-2-6-6,.grid-2-8-4,.grid-2-4-8{grid-template-columns:1fr}
+    .grid-12{grid-template-columns:repeat(6,1fr)}
+  }
+
+  /* ============ 精调扩展样式（高对比导航 + 安全区 + 瑞士精排版） ============ */
+  .nav-safe-bottom-tight{padding-bottom:7.4vh !important}
+
+  /* 全局高对比矩形瑞士导航条（在白/灰/黑/IKB蓝/双色分割底上均 100% 清晰可见） */
+  #nav{
+    bottom:1.6vh !important;
+    background:rgba(10,10,10,.78) !important;
+    padding:7px 14px !important;
+    border:1px solid rgba(255,255,255,.18) !important;
+    gap:9px !important;
+  }
+  #nav .dot, body.dark-bg #nav .dot{background:rgba(255,255,255,.42) !important}
+  #nav .dot:hover, body.dark-bg #nav .dot:hover{background:rgba(255,255,255,.8) !important}
+  #nav .dot.active, body.dark-bg #nav .dot.active{background:#ffffff !important;width:20px !important}
+
+  #hint{bottom:2.1vh !important;opacity:.62 !important}
+  body.dark-bg #hint{color:var(--paper) !important;opacity:.72 !important}
+
+  /* S22 顶部独立纯白页眉条，彻底杜绝页眉压图/压点阵 */
+  .canvas-card .chrome-min.s22-top-bar{
+    flex:0 0 auto;
+    margin-bottom:0;
+    padding:2.2vh 5vw 1.5vh;
+    background:var(--paper);
+    border-bottom:1px solid var(--border-subtle);
+    color:var(--text-helper);
+  }
+
+  /* P04 暗底横向时间轴 */
+  .timeline-h.dark-tl::before{background:repeating-linear-gradient(to right,rgba(255,255,255,.35) 0 4px,transparent 4px 8px);opacity:1}
+  .timeline-h.dark-tl .th-node .dot{background:var(--paper)}
+  .timeline-h.dark-tl .th-node.accent .dot{background:var(--accent-bright);width:12px;height:12px}
+  .timeline-h.dark-tl .th-node .yr{color:rgba(255,255,255,.58)}
+  .timeline-h.dark-tl .th-node.accent .yr{color:var(--accent-bright)}
+  .timeline-h.dark-tl .th-node .name{color:var(--paper);font-size:max(18px,1.2vw);font-weight:500}
+  .timeline-h.dark-tl .th-node.accent .name{color:var(--accent-bright)}
+  .timeline-h.dark-tl .th-node .desc{color:rgba(255,255,255,.78);font-size:max(15px,.88vw);line-height:1.5}
+  .timeline-h.dark-tl .th-node .label{width:15.5vw}
+
+  /* P06 纵向账单 KPI（加宽左列 + 适度字号，绝不碰撞，底部留足呼吸区） */
+  .ledger-row{
+    display:grid;grid-template-columns:21vw 1fr 3.6vw;gap:2.2vw;align-items:center;
+    padding:1.7vh 0;border-bottom:1px solid rgba(255,255,255,.16);
+  }
+  .ledger-row:first-child{border-top:1px solid rgba(255,255,255,.16)}
+  .ledger-row.is-accent{border-bottom:2px solid var(--accent-bright)}
+  .ledger-num{
+    font-family:var(--sans);font-weight:200;
+    font-size:min(3.7vw,6.6vh);line-height:.96;letter-spacing:-.03em;
+    font-feature-settings:"tnum";color:var(--paper);white-space:nowrap;
+  }
+  .ledger-unit{font-size:.36em;font-weight:300;opacity:.72;margin-left:.12em}
+  .ledger-label{display:flex;flex-direction:column;gap:.5vh;min-width:0}
+  .ledger-icon{display:flex;justify-content:flex-end;color:rgba(255,255,255,.65)}
+  .ledger-icon .lucide{width:2vw;height:2vw;stroke-width:1.4}
+
+  /* P07 KPI 塔：增强浅色柱体质感，上下撑开减少空洞感，高度安全避开底部导航 */
+  .bar-tower .body-block{
+    background:var(--grey-1) !important;
+    border-color:var(--grey-2) !important;
+    justify-content:space-between !important;
+    padding:1.8vh 1.3vw !important;
+  }
+  .bar-tower .body-block.b-accent{
+    background:var(--accent) !important;
+    border-color:var(--accent) !important;
+    color:var(--accent-on) !important;
+  }
+  .bar-tower .body-block.h-1{min-height:19vh !important}
+  .bar-tower .body-block.h-2{min-height:26vh !important}
+  .bar-tower .body-block.h-3{min-height:33vh !important}
+  .bar-tower .body-block.h-4{min-height:40vh !important}
+
+  /* P13 双栏对比：消除中段过宽断层 */
+  .duo-compare .col-list{margin-top:2.4vh !important;padding-top:2vh}
+
+  /* P15 暗底六格微调：底部留出安全空间 */
+  .slide.dark .sub-grid-3-2{gap:1.3vh 1.4vw}
+  .slide.dark .sub-card{padding:2vh 1.5vw 1.8vh}
+
+  /* P10 SICAS 纯几何环 + HTML 定位标签 */
+  .loop-stage-wrap{
+    position:relative;display:flex;align-items:center;justify-content:center;
+    width:100%;height:100%;min-height:46vh;
+  }
+  .loop-center-tag{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    text-align:center;display:flex;flex-direction:column;gap:.5vh;pointer-events:none;
+  }
+  .loop-html-lbl{
+    position:absolute;display:flex;flex-direction:column;gap:.3vh;
+    padding:.8vh 1vw;background:rgba(255,255,255,.06);border-left:2px solid rgba(255,255,255,.35);
+    min-width:10.5vw;
+  }
+  .loop-html-lbl strong{font-size:max(16px,.96vw);font-weight:500;color:var(--paper)}
+  .loop-html-lbl.is-focus{background:rgba(91,123,255,.18);border-left:3px solid var(--accent-bright)}
+  .loop-html-lbl.pos-n{top:0;left:50%;transform:translateX(-50%);text-align:center;border-left:0;border-top:2px solid rgba(255,255,255,.4)}
+  .loop-html-lbl.pos-s{bottom:0;left:50%;transform:translateX(-50%);text-align:center;border-left:0;border-bottom:2px solid rgba(255,255,255,.4)}
+  .loop-html-lbl.pos-e{right:0;top:50%;transform:translateY(-50%)}
+  .loop-html-lbl.pos-w{left:0;top:50%;transform:translateY(-50%)}
+
+  /* P14 公网直达按钮 */
+  .live-launch-btn{
+    display:inline-flex;align-items:center;gap:.6em;
+    background:var(--accent);color:#fff;text-decoration:none;
+    font-family:var(--mono);font-size:max(15px,.92vw);font-weight:500;
+    letter-spacing:.04em;padding:1vh 1.4vw;
+    transition:background .15s ease;
+  }
+  .live-launch-btn:hover{background:var(--ink)}
+
+</style>
+</head>
+<body class="canvas-mode">
+<script>
+  // Windows 平台标记 — 雅黑没有 ExtraLight,需要字重补偿
+  if(/Win/i.test(navigator.platform || navigator.userAgentData?.platform || '')){
+    document.body.classList.add('is-win');
+  }
+  (function(){
+    const KEY = 'guizang-ppt-low-power';
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stored = localStorage.getItem(KEY);
+    window.__lowPowerMode = stored === '1' || (stored === null && reduced);
+    function updateHint(){
+      const hint = document.getElementById('hint');
+      if(hint) hint.textContent = `← → 翻页 · B ${window.__lowPowerMode ? '动态' : '静态'} · ESC 索引`;
+    }
+    window.__setLowPowerMode = function(on, opts={}){
+      window.__lowPowerMode = !!on;
+      document.body.classList.toggle('low-power', window.__lowPowerMode);
+      if(opts.persist !== false) localStorage.setItem(KEY, window.__lowPowerMode ? '1' : '0');
+      if(window.__lowPowerMode && document.getAnimations){
+        document.getAnimations().forEach(a=>a.cancel());
+      }
+      updateHint();
+      dispatchEvent(new CustomEvent('swiss-low-power-change', {detail:{on:window.__lowPowerMode}}));
+      if(window.__playSlide) window.__playSlide(window.__currentSlideIndex || 0);
+    };
+    document.body.classList.toggle('low-power', window.__lowPowerMode);
+    addEventListener('DOMContentLoaded', updateHint, {once:true});
+  })();
+</script>
+
+<canvas id="bg-grid" class="bg"></canvas>
+<div id="hint">← → 翻页 · B 静态 · ESC 索引</div>
+
+<div id="deck">
+
+<!-- ============================================================
+     SLIDES 插入区 · 在此处填充所有 <section class="slide ..."> 页面
+     页面骨架参考 references/layouts-swiss.md
+     主题色配置参考 references/themes-swiss.md
+     ============================================================ -->
+<!-- SLIDES_GENERATED (16 Swiss Slides) -->
+<!-- ============ P01 · SWISS-COVER-ASCII · IKB 满屏 + ASCII 呼吸场 ============ -->
+<section class="slide accent" data-layout="SWISS-COVER-ASCII" data-animate="hero">
+  <div class="canvas-card">
+    <canvas class="ascii-bg" aria-hidden="true"></canvas>
+    <div class="chrome-min">
+      <div class="l">INSIGHTBENCH V2.0 · AIGC 营销创新作业 01</div>
+      <div class="r">QIANWEN AI GLASSES · 01 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:grid;grid-template-rows:auto 1fr auto;gap:2.4vh;padding-bottom:3vh">
+      <div data-anim="kicker" class="t-meta" style="color:rgba(255,255,255,.82);letter-spacing:.2em">SCENARIO 01 · USER INSIGHT &amp; STRATEGY GENERATION</div>
+
+      <h1 data-anim="title" style="align-self:center;font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(6.4vw,11.6vh);line-height:1.05;letter-spacing:-.025em;color:#fff">
+        从单次 AI 调研，<br/>到可复用的<span style="font-style:italic;font-weight:300">循证洞察台</span>
+      </h1>
+
+      <div data-anim="bottom" style="display:grid;grid-template-rows:auto auto;gap:1.8vh;border-top:1px solid rgba(255,255,255,.26);padding-top:2.2vh">
+        <div data-anim="lead" class="lead" style="max-width:58ch;color:rgba(255,255,255,.9);font-weight:300">
+          千问 AI 眼镜 N1 / N1 Pro 实证营销研究 × InsightBench v2.0 公网商业工作台升级汇报
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:1vw">
+          <div class="t-meta" style="color:rgba(255,255,255,.72)">《AIGC 与营销创新》四章理论深度融合 · 11 大应用场景第 01 站</div>
+          <div class="t-meta" style="color:rgba(255,255,255,.72)">LIVE · mqnyebnoakrc.sealoshzh.site →</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P02 · S19 Four Cards · 破题：四大商业翻车坑 ============ -->
+<section class="slide light" data-layout="S19" data-animate="four-cards">
+  <div class="canvas-card">
+    <div class="chrome-min tight">
+      <div class="l">ACT 01 · PROBLEM FRAMING</div>
+      <div class="r">CH.1 课堂三问 × CH.4 5V &amp; 局限 · 02 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:grid;grid-template-rows:auto 1fr auto;gap:4vh" class="nav-safe-bottom-tight">
+      <div data-anim="line" style="display:flex;flex-direction:column;gap:2vh">
+        <div style="width:84px;height:3px;background:var(--accent)"></div>
+        <div style="display:flex;flex-direction:column;gap:1.2vh">
+          <div class="t-meta">WHY WE UPGRADED · 直接把资料喂给通用大模型的四大致命伤</div>
+          <h2 class="h-xl-zh" style="font-size:min(4.6vw,8.2vh);line-height:1.06">常规 AIGC 做用户洞察，为何频频翻车？</h2>
+        </div>
+      </div>
+
+      <div data-anim="up" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1.8vw;align-items:stretch">
+        <article class="card-fill" style="padding:2.6vh 1.6vw;display:flex;flex-direction:column;gap:1.6vh;border-top:2px solid var(--ink)">
+          <div class="t-meta">— 01 / AIGC 局限 01</div>
+          <h3 class="t-h-prod" style="font-size:max(20px,1.5vw)">内容幻觉编页码</h3>
+          <p class="t-body-sm" style="margin-top:auto">大模型极易“一本正经地胡说八道”，混淆远期预测与事实口径，甚至编造研报中不存在的数据与页码。</p>
+        </article>
+
+        <article class="card-fill" style="padding:2.6vh 1.6vw;display:flex;flex-direction:column;gap:1.6vh;border-top:2px solid var(--ink)">
+          <div class="t-meta">— 02 / 5V · VERACITY</div>
+          <h3 class="t-h-prod" style="font-size:max(20px,1.5vw)">水军刷屏洗口碑</h3>
+          <p class="t-body-sm" style="margin-top:auto">微博热搜 97% 为 ≤10 字刷屏短句，一旦与小红书自然讨论混算，好评率凭空虚高 35+ 个百分点。</p>
+        </article>
+
+        <article class="card-fill" style="padding:2.6vh 1.6vw;display:flex;flex-direction:column;gap:1.6vh;border-top:2px solid var(--ink)">
+          <div class="t-meta">— 03 / 5V · VALUE</div>
+          <h3 class="t-h-prod" style="font-size:max(20px,1.5vw)">购前追问变差评</h3>
+          <p class="t-body-sm" style="margin-top:auto">传统情感工具把“能不能配近视？戴久了会不会晕？”等高价值购前咨询一刀切错杀为负面情绪。</p>
+        </article>
+
+        <article class="card-accent" style="padding:2.6vh 1.6vw;display:flex;flex-direction:column;gap:1.6vh">
+          <div class="t-meta">— 04 / 职场武器之问</div>
+          <h3 class="t-h-prod" style="font-size:max(20px,1.5vw);color:#fff">脚本难跨品类复用</h3>
+          <p class="t-body-sm" style="margin-top:auto;color:rgba(255,255,255,.88)">手写 Prompt 与一次性本地脚本只适配单一作业；换个茶饮或美妆品类又要从零重写，无法成为职场武器。</p>
+        </article>
+      </div>
+
+      <div class="t-meta" style="color:var(--text-secondary)">
+        回应第 1 章灵魂拷问：我们决定把四条防坑规则工程化，打造成全班打开链接就能直接用的公网商业工具。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P03 · S05 Three Layers · 三层循证协同架构 ============ -->
+<section class="slide grey" data-layout="S05" data-animate="stack-build">
+  <div class="canvas-card">
+    <div class="chrome-min tight">
+      <div class="l">ACT 01 · COPILOT ARCHITECTURE</div>
+      <div class="r">CH.1 五大构成要素 × CH.4 副驾驶原则 · 03 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:grid;grid-template-rows:auto 1fr auto;gap:2.6vh" class="nav-safe-bottom-tight">
+      <div data-anim="line" style="display:flex;flex-direction:column;gap:1.2vh">
+        <div class="t-meta">COPILOT NOT AUTOPILOT · AI × PYTHON × 人类三层循证协同</div>
+        <h2 class="h-xl-zh" style="font-size:min(4.6vw,8.2vh);line-height:1.06">让 AI 做副驾驶，用确定性代码锁死数字底线</h2>
+      </div>
+
+      <div class="stack-row" style="margin-top:1.4vh">
+        <div class="stack-block" style="background:var(--paper);color:var(--ink);border:1px solid var(--grey-2)">
+          <div class="layer-nb">LAYER 01 · SEMANTIC COPILOT</div>
+          <i data-lucide="sparkles"></i>
+          <div class="layer-ttl">AI 大模型层</div>
+          <p class="layer-desc">专注语义理解与策略发散：百页研报定量论点结构化抽取、任意新品类痛点词库动态归纳、策略卡片生成与板块级按需微调。</p>
+          <div class="layer-tag">语义发散 · 跨品类归纳 · 10× 提效</div>
+        </div>
+
+        <div class="stack-block b-accent">
+          <div class="layer-nb">LAYER 02 · DETERMINISTIC CORE</div>
+          <i data-lucide="shield-check"></i>
+          <div class="layer-ttl">Python 确定性引擎</div>
+          <p class="layer-desc">守住绝不撒谎的数字底座：PyMuPDF 逐页建锚点、SnowNLP + 领域词典 + 疑问句降权、三层样本隔离、6 项防幻觉硬闸门与 300DPI 图表渲染。</p>
+          <div class="layer-tag">精准计数 · 逐页溯源 · 零幻觉红线</div>
+        </div>
+
+        <div class="stack-block b-ink">
+          <div class="layer-nb">LAYER 03 · HUMAN JUDGMENT</div>
+          <i data-lucide="user-check"></i>
+          <div class="layer-ttl">人类研究者层</div>
+          <p class="layer-desc">承担高阶判断与最终拍板：高赞争议评论人工改判留痕、商业策略主攻方向微调、研报口径分歧确认与数据伦理红线终审。</p>
+          <div class="layer-tag">拒绝自嗨 · 商业拍板 · 技术向善</div>
+        </div>
+      </div>
+
+      <div class="t-meta" style="color:var(--text-secondary)">
+        ALIGNED WITH CH.1 FIVE ELEMENTS · 升级「技术与工具（厨具）」维度，服务受众、内容、渠道与可衡量效果闭环
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P04 · S11 Horizontal Timeline · 画像建设五步走工程闭环 ============ -->
+<section class="slide dark" data-layout="S11" data-animate="timeline-walk">
+  <div class="canvas-card">
+    <div class="chrome-min tight">
+      <div class="l">ACT 01 · FIVE-STEP ENGINEERING LOOP</div>
+      <div class="r">CH.4 用户画像建设五步走 · 04 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:grid;grid-template-rows:auto 1fr auto;gap:2.4vh" class="nav-safe-bottom-tight">
+      <div data-anim="line" style="display:flex;flex-direction:column;gap:1.2vh">
+        <div class="t-meta" style="color:var(--accent-bright)">SOURCE → LOAD → TRANSFORM → EMBED → STORE → VERIFY</div>
+        <h2 class="h-xl-zh" style="font-size:min(4.6vw,8.2vh);line-height:1.06;color:var(--paper)">把课堂「画像建设五步走」做成全自动流水线</h2>
+      </div>
+
+      <div class="timeline-h dark-tl">
+        <div class="tl-row">
+          <div class="th-node up">
+            <span class="dot"></span>
+            <div class="label">
+              <span class="yr">STEP 01</span>
+              <span class="name">需求定义</span>
+              <span class="desc">锁定消费品类与核心决策命题，明确样本口径与交付目标</span>
+            </div>
+          </div>
+
+          <div class="th-node down">
+            <span class="dot"></span>
+            <div class="label">
+              <span class="yr">STEP 02</span>
+              <span class="name">数据采集</span>
+              <span class="desc">万能投递箱接 PDF/Word/CSV 与跨窗小书签，零配置自动归类</span>
+            </div>
+          </div>
+
+          <div class="th-node up">
+            <span class="dot"></span>
+            <div class="label">
+              <span class="yr">STEP 03</span>
+              <span class="name">模型计算</span>
+              <span class="desc">水军启发式识别、疑问句降权与跨品类痛点精准计数</span>
+            </div>
+          </div>
+
+          <div class="th-node down">
+            <span class="dot"></span>
+            <div class="label">
+              <span class="yr">STEP 04</span>
+              <span class="name">存储服务</span>
+              <span class="desc">172 页原文精确锚点与结构化策略卡片，API 秒级检索</span>
+            </div>
+          </div>
+
+          <div class="th-node up accent">
+            <span class="dot"></span>
+            <div class="label">
+              <span class="yr">STEP 05 · CORE</span>
+              <span class="name">质量监控</span>
+              <span class="desc">6 项防幻觉体检闸门 + 高赞评论人工改判审计全留痕</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="t-meta" style="color:rgba(255,255,255,.65)">
+        CH.4 课堂五步法工程对照 · 第 05 步「质量监控」升级为可交互的顶栏体检徽章，确保存量与新增项目全程可信
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P05 · S22 Image Hero · 6 份研报底座与逐页溯源 ============ -->
+<section class="slide light" data-layout="S22" data-animate="image-hero">
+  <div class="canvas-card" style="padding:0;display:flex;flex-direction:column;overflow:hidden">
+    <div class="chrome-min s22-top-bar">
+      <div class="l">ACT 02 · QIANWEN FULL CASE · 5V VARIETY</div>
+      <div class="r">作业基线 ≥3 份研报 · 05 / 16</div>
+    </div>
+    <div data-anim="img" style="position:relative;flex:0 0 54%;overflow:hidden;background:var(--grey-1)">
+      <img src="images/05-evidence-pdf-21x9.png" data-image-slot="s22-hero-21x9" alt="InsightBench v2.0 研报证据库与 PDF 原页溯源抽屉" loading="eager"
+           style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center">
+      <div data-anim="title-block" style="position:absolute;left:5vw;top:5vh;background:var(--paper);padding:2.4vh 2.4vw;max-width:36vw;border-top:3px solid var(--accent);z-index:2">
+        <div class="t-meta" style="color:var(--accent);margin-bottom:1vh">EVIDENCE BASE · 对标完美日记切口思路</div>
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.1vw,5.4vh);line-height:1.12;letter-spacing:-.02em;color:var(--text-primary)">
+          <span style="white-space:nowrap">六份券商智库交叉</span><br/><span style="white-space:nowrap">逐页锚点秒级核验</span>
+        </div>
+      </div>
+    </div>
+
+    <div data-anim="kpi" class="image-hero-body" style="padding:3.4vh 5vw 7.2vh">
+      <div style="display:flex;flex-direction:column;gap:1.4vh;max-width:48ch">
+        <div class="t-cat accent">MULTI-SOURCE FUSION · 多源非结构化融合</div>
+        <p class="t-body" style="line-height:1.58">
+          整合<strong>汉鼎、亿欧</strong>（市场规模）、<strong>爱建、中国银河</strong>（产品与产业链）、<strong>五矿、东方</strong>（佩戴与验配）六份报告。借鉴完美日记借小红书舆情切入「敏感肌」打法，先厘清行业硬约束，再锁死细分破局切口。
+        </p>
+      </div>
+      <div class="image-hero-stats" style="gap:2.6vw">
+        <div style="display:flex;flex-direction:column;gap:.8vh">
+          <div style="height:1px;background:var(--ink)"></div>
+          <div class="t-meta">REPORTS</div>
+          <div class="kpi-hero" style="font-weight:200;font-size:min(4.4vw,7.2vh);line-height:.95;letter-spacing:-.035em">6<span class="unit">份</span></div>
+          <div style="height:1px;background:var(--border-subtle);margin-top:auto"></div>
+          <p class="body-sm">三大视角交叉验证，远超 3 份作业基线</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:.8vh">
+          <div style="height:1px;background:var(--ink)"></div>
+          <div class="t-meta">PDF ANCHORS</div>
+          <div class="kpi-hero" style="font-weight:200;font-size:min(4.4vw,7.2vh);line-height:.95;letter-spacing:-.035em">172<span class="unit">页</span></div>
+          <div style="height:1px;background:var(--border-subtle);margin-top:auto"></div>
+          <p class="body-sm">PyMuPDF 逐页建锚，点击蓝标秒开原页</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:.8vh">
+          <div style="height:2px;background:var(--accent)"></div>
+          <div class="t-meta" style="color:var(--accent)">GRADED CLAIMS</div>
+          <div class="kpi-hero" style="font-weight:200;font-size:min(4.4vw,7.2vh);line-height:.95;letter-spacing:-.035em;color:var(--accent)">108<span class="unit">条</span></div>
+          <div style="height:1px;background:var(--border-subtle);margin-top:auto"></div>
+          <p class="body-sm">严格隔离客观事实、机构测算与远期预测</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P06 · S20 Stacked KPI Ledger · 行业趋势与 Veracity 三处勘误 ============ -->
+<section class="slide dark" data-layout="S20" data-animate="stacked-ledger">
+  <div class="canvas-card">
+    <div class="chrome-min tight">
+      <div class="l">ACT 02 · INDUSTRY TRENDS &amp; VERACITY</div>
+      <div class="r">CH.4 5V 真实性防误引 · 06 / 16</div>
+    </div>
+
+    <div data-anim="ledger" style="flex:1;padding:0;display:flex;flex-direction:column;justify-content:space-between" class="nav-safe-bottom-tight">
+      <div class="ledger-row">
+        <div class="ledger-num">870<span class="ledger-unit">万台</span></div>
+        <div class="ledger-label">
+          <div class="t-body-emp" style="color:var(--paper)">2025 全球 AI 眼镜出货同比 +322%（Omdia 窄口径）</div>
+          <div class="t-body-sm">汉鼎 P2 与亿欧 P11 同源数据合并去重；显示款 60 万副仍在培育期，光学显示占 AR 整机 BOM 43%（东方 P32 / 银河 P23）。</div>
+        </div>
+        <div class="ledger-icon"><i data-lucide="trending-up"></i></div>
+      </div>
+
+      <div class="ledger-row">
+        <div class="ledger-num">30–50<span class="ledger-unit">%</span></div>
+        <div class="ledger-label">
+          <div class="t-body-emp" style="color:var(--paper)">部分品牌与电商平台退货率远超 3C 均值（约 15%）</div>
+          <div class="t-body-sm">中国银河 P22 揭示行业隐性暗礁：靠概念促单极易换来高退货，佩戴与验配体验才是留存生死线。</div>
+        </div>
+        <div class="ledger-icon"><i data-lucide="alert-triangle"></i></div>
+      </div>
+
+      <div class="ledger-row">
+        <div class="ledger-num">39.13<span class="ledger-unit">g</span></div>
+        <div class="ledger-label">
+          <div class="t-body-emp" style="color:var(--paper)">日常佩戴重量感知阈值，近视配镜再增重 +3~8g</div>
+          <div class="t-body-sm">五矿 P4–6 与东方 P32–33 指出：超过舒适阈值后长期佩戴意愿骤降，镜片增重直接考验日常可用性。</div>
+        </div>
+        <div class="ledger-icon"><i data-lucide="scale"></i></div>
+      </div>
+
+      <div class="ledger-row is-accent">
+        <div class="ledger-num" style="color:var(--accent-bright)">3处 / 2.6×</div>
+        <div class="ledger-label">
+          <div class="t-body-emp" style="color:var(--accent-bright)">守住 5V · Veracity：拦截研报笔误与远期预测分歧</div>
+          <div class="t-body-sm">检出 3 处原文算术笔误（797 万实为 740 万、8.90% 实为 18.90%、136 亿 vs 36 亿）；标注 2028 三机构预测相差 2.6 倍，禁止激进点估计。</div>
+        </div>
+        <div class="ledger-icon" style="color:var(--accent-bright)"><i data-lucide="shield-alert"></i></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P07 · S06 KPI Tower · 753 条三层样本隔离与控评虚高 ============ -->
+<section class="slide light" data-layout="S06" data-animate="measure-up">
+  <div class="canvas-card">
+    <div class="chrome-min tight">
+      <div class="l">ACT 02 · 5V VALUE &amp; VERACITY NOISE REDUCTION</div>
+      <div class="r">CH.4 携程洞察：从噪音挖信号 · 07 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:grid;grid-template-rows:auto 1fr;gap:3vh" class="nav-safe-bottom-tight">
+      <div data-anim="line" style="display:grid;grid-template-columns:7.5fr 4.5fr;gap:3vw;align-items:end">
+        <div style="display:flex;flex-direction:column;gap:1.2vh">
+          <div class="t-meta">THREE-LAYER ISOLATION · 远超 100 条基线的分层评论池</div>
+          <h2 class="h-xl-zh" style="font-size:min(4.4vw,7.8vh);line-height:1.06">753 条样本强制拆三层，揭穿控评虚高假象</h2>
+        </div>
+        <p class="t-body-sm" style="border-left:2px solid var(--accent);padding-left:1.4vw">
+          “大数据的核心价值不在于数据量的堆积，而在于从海量噪音中挖掘决策信号。”——不剥离微博热搜短句，策略必然失真。
+        </p>
+      </div>
+
+      <div class="bar-towers">
+        <div class="bar-tower">
+          <div class="cap"><i data-lucide="database"></i></div>
+          <div class="body-block h-3">
+            <div class="lbl">TOTAL CORPUS</div>
+            <div class="nb">753<span class="unit">条</span></div>
+            <div class="sub">清洗去重后有效评论总池，严禁混为一谈直接算均值</div>
+          </div>
+        </div>
+
+        <div class="bar-tower">
+          <div class="cap"><i data-lucide="message-square"></i></div>
+          <div class="body-block h-1">
+            <div class="lbl">BRAND ORGANIC</div>
+            <div class="nb">136<span class="unit">条</span></div>
+            <div class="sub">千问小红书自然讨论 · 真实购前决策的核心有效信号</div>
+          </div>
+        </div>
+
+        <div class="bar-tower">
+          <div class="cap"><i data-lucide="layers"></i></div>
+          <div class="body-block h-2">
+            <div class="lbl">CATEGORY REF</div>
+            <div class="nb">331<span class="unit">条</span></div>
+            <div class="sub">小红书全品类参照样本 · 观察竞品槽点与佩戴共性</div>
+          </div>
+        </div>
+
+        <div class="bar-tower">
+          <div class="cap" style="background:var(--ink);color:var(--paper)"><i data-lucide="filter"></i></div>
+          <div class="body-block h-4 b-accent">
+            <div class="lbl">WEIBO PROMO INFLATION</div>
+            <div class="nb">+35.7<span class="unit">pp</span></div>
+            <div class="sub">286 条微博热搜中 97% 为 ≤10 字短句，正面率达 61.9%，比自然讨论虚高 35.7 个百分点</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P08 · S16 Multi-card Brief (Image Grid Adaptation) · 白盒校准证据墙 ============ -->
+<section class="slide grey" data-layout="S16" data-animate="field-notes">
+  <div class="canvas-card">
+    <div class="chrome-min tight">
+      <div class="l">ACT 02 · WHITE-BOX CALIBRATION EVIDENCE</div>
+      <div class="r">CH.3 研读评论区 × CH.4 质量监控 · 08 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:grid;grid-template-rows:auto 1fr;gap:2.6vh" class="nav-safe-bottom-tight">
+      <div data-anim="line" style="display:flex;flex-direction:column;gap:1vh">
+        <div class="t-meta">QUALITY MONITORING · 实机界面截取自 SEALOS 公网运行版本</div>
+        <h2 class="h-xl-zh" style="font-size:min(4.0vw,7.0vh);line-height:1.06">拒绝自嗨式洞察：三大白盒校准机制实机留痕</h2>
+      </div>
+
+      <div data-anim="up" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:auto 1fr;gap:1.6vh 1.6vw;align-items:stretch">
+        <div class="frame-img r-21x9">
+          <img src="images/08-promo-strip-21x9.png" data-image-slot="s16-brief-21x9" alt="InsightBench 用户原声一键剔除水军控评界面">
+        </div>
+        <div class="frame-img r-21x9">
+          <img src="images/08-whitebox-score-21x9.png" data-image-slot="s16-brief-21x9" alt="高赞评论 Python 白盒打分轨迹与人工改判抽屉">
+        </div>
+        <div class="frame-img r-21x9 swiss-lined">
+          <img src="images/08-calibration-21x9.png" data-image-slot="s16-brief-21x9" alt="顶栏六项防幻觉可信度体检抽屉">
+        </div>
+
+        <article class="card-fill" style="background:var(--paper);padding:2.2vh 1.6vw;display:flex;flex-direction:column;justify-content:space-between">
+          <div>
+            <div class="t-meta" style="margin-bottom:.8vh">01 / 一键剥离控评</div>
+            <div class="t-h-prod" style="font-size:max(19px,1.35vw);margin-bottom:.8vh">753 → 467 条实时重算</div>
+            <p class="t-body-sm">用 3 档业务开关取代裸露数学滑块，现场一键过滤微博刷屏噪声，直观还原真实口碑基线。</p>
+          </div>
+          <div class="t-meta" style="color:var(--accent)">VOICE LAB · PROMO FILTER</div>
+        </article>
+
+        <article class="card-fill" style="background:var(--paper);padding:2.2vh 1.6vw;display:flex;flex-direction:column;justify-content:space-between">
+          <div>
+            <div class="t-meta" style="margin-bottom:.8vh">02 / 疑问句降权与人工复核</div>
+            <div class="t-h-prod" style="font-size:max(19px,1.35vw);margin-bottom:.8vh">73.5% 中性真相（152+ 条生效）</div>
+            <p class="t-body-sm">保护“能不能配近视/多少钱”等购前追问不被误杀成差评；支持高赞争议评论白盒溯源与人工改判留痕。</p>
+          </div>
+          <div class="t-meta" style="color:var(--accent)">SNOWNLP + HUMAN AUDIT</div>
+        </article>
+
+        <article class="card-accent" style="padding:2.2vh 1.6vw;display:flex;flex-direction:column;justify-content:space-between">
+          <div>
+            <div class="t-meta" style="margin-bottom:.8vh">03 / 画像第五步 · 质量监控</div>
+            <div class="t-h-prod" style="font-size:max(19px,1.35vw);color:#fff;margin-bottom:.8vh">6 项防幻觉体检闸门</div>
+            <p class="t-body-sm" style="color:rgba(255,255,255,.88)">同源去重、笔误勘误、预测分歧、控评隔离、小样本警示、品类风险隔离全程受控，点击徽章随时核查。</p>
+          </div>
+          <div class="t-meta">CREDIBILITY BADGE · 6 GATES</div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P09 · S07 Horizontal Bar · 核心痛点量化排行与品类风险隔离 ============ -->
+<section class="slide light" data-layout="S07" data-animate="bar-grow">
+  <div class="canvas-card">
+    <div class="chrome-min tight">
+      <div class="l">ACT 02 · PAIN POINT QUANTIFICATION</div>
+      <div class="r">PYTHON 真实频次统计 × 品类风险隔离 · 09 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:grid;grid-template-rows:auto auto 1fr auto;gap:2.6vh" class="nav-safe-bottom-tight">
+      <div data-anim="line" style="display:flex;flex-direction:column;gap:1.2vh">
+        <div class="t-meta">REAL DEMAND RANKING · 下单前最想确认的「三连问」</div>
+        <h2 class="h-xl-zh" style="font-size:min(4.4vw,7.8vh);line-height:1.06">近视配镜稳居双第一：能不能配、多重、多少钱</h2>
+      </div>
+
+      <div data-anim="up" style="display:grid;grid-template-columns:auto 1fr;gap:1.8vw;align-items:center">
+        <div class="t-cat accent">千问小红书自然讨论（N=136）TOP 5 痛点频次</div>
+        <div style="height:1px;background:var(--border-subtle)"></div>
+      </div>
+
+      <div class="h-bar-chart" style="margin-top:0;align-content:center;gap:2.2vh 1.8vw">
+        <div class="row-lbl" style="color:var(--accent);font-weight:600">01 近视配镜适配</div>
+        <div class="row-track"><div class="row-fill accent" data-w="100%" style="width:100%"></div></div>
+        <div class="row-val" style="color:var(--accent)">16<span class="unit">次 · 全样本 72</span></div>
+
+        <div class="row-lbl">02 价格与总价敏感</div>
+        <div class="row-track"><div class="row-fill" data-w="62.5%" style="width:62.5%"></div></div>
+        <div class="row-val">10<span class="unit">次</span></div>
+
+        <div class="row-lbl">03 佩戴舒适与重量</div>
+        <div class="row-track"><div class="row-fill" data-w="50%" style="width:50%"></div></div>
+        <div class="row-val">8<span class="unit">次</span></div>
+
+        <div class="row-lbl">04 应用生态兼容</div>
+        <div class="row-track"><div class="row-fill" data-w="43.8%" style="width:43.8%"></div></div>
+        <div class="row-val">7<span class="unit">次 · 飞书等</span></div>
+
+        <div class="row-lbl">05 显示清晰与强光</div>
+        <div class="row-track"><div class="row-fill grey" data-w="31.3%" style="width:31.3%"></div></div>
+        <div class="row-val">5<span class="unit">次</span></div>
+      </div>
+
+      <div class="callout" style="background:var(--grey-1);padding:1.8vh 2vw">
+        <strong>防幻觉高光 · 品类风险隔离：</strong>全品类参照样本频现「眩晕/视觉疲劳」吐槽，但千问自然讨论中 3 条眩晕提及<strong>全为购前询问、0 条实测佩戴投诉</strong>——系统闸门自动将其隔离为“品类共性担忧”，严禁误判为本品实测缺陷。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P10 · S14 Loop Form · 消费者行为模型诊断：SICAS × AIPL / FAST ============ -->
+<section class="slide dark" data-layout="S14" data-animate="loop-form">
+  <div class="canvas-card">
+    <div class="chrome-min tight">
+      <div class="l">ACT 02 · CONSUMER BEHAVIOR MODEL DIAGNOSIS</div>
+      <div class="r">CH.1 SICAS × AIPL / FAST 理论实证 · 10 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:grid;grid-template-rows:auto 1fr;gap:3.2vh" class="nav-safe-bottom-tight">
+      <div data-anim="line" style="display:flex;flex-direction:column;gap:1.2vh">
+        <div class="t-meta" style="color:var(--accent-bright)">THEORY IN ACTION · 社交闭环链路（AIPL）× 运营仪表盘（FAST）</div>
+        <h2 class="h-xl-zh" style="font-size:min(4.3vw,7.6vh);line-height:1.06;color:var(--paper)">用 SICAS × AIPL / FAST 看清千问卡在哪里</h2>
+      </div>
+
+      <div data-anim="up" style="display:grid;grid-template-columns:5.6fr 6.4fr;gap:3.4vw;align-items:center;min-height:0">
+        <div style="display:flex;flex-direction:column;gap:1.8vh">
+          <div style="padding:1.8vh 1.6vw;background:rgba(255,255,255,.05);border-left:2px solid rgba(255,255,255,.3)">
+            <div class="t-meta" style="color:rgba(255,255,255,.65);margin-bottom:.6vh">01 · S 感知 / AIPL-A · FAST-F 人群总量</div>
+            <p class="t-body-sm">微博热搜把顶层声量与认知规模拉高了，但 97% 浅层短句不构成真实信任资产。</p>
+          </div>
+          <div style="padding:1.8vh 1.6vw;background:rgba(91,123,255,.16);border-left:3px solid var(--accent-bright)">
+            <div class="t-meta" style="color:var(--accent-bright);margin-bottom:.6vh">02 · I 兴趣 → C 连接（核心断层！）</div>
+            <p class="t-body-sm" style="color:var(--paper)">小红书 73.5% 中性追问全卡在「配镜度数、整机增重、套餐总价」参数黑盒里，兴趣难以转为深度连接。</p>
+          </div>
+          <div style="padding:1.8vh 1.6vw;background:rgba(255,255,255,.05);border-left:2px solid rgba(255,255,255,.3)">
+            <div class="t-meta" style="color:rgba(255,255,255,.65);margin-bottom:.6vh">03 · A 行动 / AIPL-P · FAST-A 转化率</div>
+            <p class="t-body-sm">缺乏透明实测与线下验光承接，高意向观望人群在下单临门一脚流失，Advancing 转化效率受阻。</p>
+          </div>
+          <div style="padding:1.8vh 1.6vw;background:rgba(255,255,255,.05);border-left:2px solid rgba(255,255,255,.3)">
+            <div class="t-meta" style="color:rgba(255,255,255,.65);margin-bottom:.6vh">04 · S 分享 / AIPL-L · FAST-S·T 忠诚活跃</div>
+            <p class="t-body-sm">若盲目促单却踩中 39.13g+ 增重雷区，30%–50% 行业退货率会把正向分享变成负面避雷反噬。</p>
+          </div>
+        </div>
+
+        <!-- 纯几何 SVG 闭环图（零 SVG <text>，所有标签用 HTML 精准定位） -->
+        <div class="loop-stage-wrap">
+          <svg viewBox="0 0 420 420" style="width:min(32vw,48vh);height:min(32vw,48vh);display:block;overflow:visible">
+            <defs>
+              <marker id="arrow-dim" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 8 5 L 0 9 z" fill="rgba(255,255,255,0.45)"/>
+              </marker>
+              <marker id="arrow-ikb" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 8 5 L 0 9 z" fill="#5B7BFF"/>
+              </marker>
+            </defs>
+            <circle cx="210" cy="210" r="145" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" stroke-dasharray="4 6"/>
+            <path d="M 248 72 A 145 145 0 0 1 348 172" fill="none" stroke="#5B7BFF" stroke-width="3" marker-end="url(#arrow-ikb)"/>
+            <path d="M 348 248 A 145 145 0 0 1 248 348" fill="none" stroke="#5B7BFF" stroke-width="3" marker-end="url(#arrow-ikb)"/>
+            <path d="M 172 348 A 145 145 0 0 1 72 248" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" marker-end="url(#arrow-dim)"/>
+            <path d="M 72 172 A 145 145 0 0 1 172 72" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" marker-end="url(#arrow-dim)"/>
+            <circle cx="210" cy="65" r="10" fill="#fafaf8"/>
+            <circle cx="355" cy="210" r="12" fill="#5B7BFF"/>
+            <circle cx="210" cy="355" r="10" fill="#fafaf8"/>
+            <circle cx="65" cy="210" r="10" fill="#fafaf8"/>
+          </svg>
+
+          <div class="loop-center-tag">
+            <div class="t-meta" style="color:var(--accent-bright)">SICAS × FAST</div>
+            <div style="font-size:max(22px,2.1vw);font-weight:200;letter-spacing:-.02em;color:var(--paper)">闭环诊断</div>
+          </div>
+
+          <div class="loop-html-lbl pos-n">
+            <span class="t-meta">S · SENSE</span>
+            <strong>感知总量高</strong>
+          </div>
+          <div class="loop-html-lbl pos-e is-focus">
+            <span class="t-meta" style="color:var(--accent-bright)">I → C 卡点</span>
+            <strong>配镜黑盒阻断</strong>
+          </div>
+          <div class="loop-html-lbl pos-s">
+            <span class="t-meta">A · ACTION</span>
+            <strong>临门转化受阻</strong>
+          </div>
+          <div class="loop-html-lbl pos-w">
+            <span class="t-meta">S · SHARE</span>
+            <strong>高退货反噬风险</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P11 · S17 System Diagram · 三层标签用户画像 × 循证 SWOT ============ -->
+<section class="slide light" data-layout="S17" data-animate="system-diagram">
+  <div class="canvas-card">
+    <div class="chrome-min tight">
+      <div class="l">ACT 02 · THREE-TIER TAG PERSONA &amp; SWOT</div>
+      <div class="r">CH.4 三层标签体系 × 循证推理依据 · 11 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:grid;grid-template-rows:auto 1fr;gap:2.4vh" class="nav-safe-bottom-tight">
+      <div data-anim="line" style="display:flex;flex-direction:column;gap:1vh">
+        <div class="t-meta">BOTTOM FACTS → MIDDLE MODELS → TOP PREDICTIONS</div>
+        <h2 class="h-xl-zh" style="font-size:min(4.0vw,7.0vh);line-height:1.06">按三层标签重构分域画像与循证 SWOT</h2>
+      </div>
+
+      <div data-anim="up" style="display:grid;grid-template-rows:auto 1fr;gap:2.4vh;min-height:0">
+        <!-- 上半区：纯几何三层同心圆（零 SVG <text>）+ 右侧三层标签体系 HTML 图例 -->
+        <div style="display:grid;grid-template-columns:3.4fr 8.6fr;gap:3vw;align-items:center;padding-bottom:1.8vh;border-bottom:1px solid var(--border-subtle)">
+          <div style="display:flex;justify-content:center">
+            <svg viewBox="0 0 240 240" style="width:min(14vw,22vh);height:min(14vw,22vh);display:block">
+              <circle cx="120" cy="120" r="108" fill="#f0f0ee" stroke="#a3a3a3" stroke-width="1.2"/>
+              <circle cx="120" cy="120" r="72" fill="#e2e6f3" stroke="#002FA7" stroke-width="1.2"/>
+              <circle cx="120" cy="120" r="36" fill="#002FA7"/>
+            </svg>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw">
+            <div style="border-left:2px solid var(--grey-3);padding-left:1.2vw">
+              <div class="t-meta">外圈 · 底层事实标签</div>
+              <div class="t-body-emp" style="margin:.4vh 0">客观基础来源</div>
+              <p class="t-body-sm">样本证据域（自然/参照）、提及度数 150°–600°、预算带、飞书办公场景。</p>
+            </div>
+            <div style="border-left:2px solid var(--accent);padding-left:1.2vw">
+              <div class="t-meta" style="color:var(--accent)">中圈 · 中层模型标签</div>
+              <div class="t-body-emp" style="margin:.4vh 0">算法深度计算</div>
+              <p class="t-body-sm">白盒校准情绪分、配镜强需求指数、价格敏感度、39.13g 重量顾虑度。</p>
+            </div>
+            <div style="border-left:3px solid var(--accent);padding-left:1.2vw">
+              <div class="t-meta" style="color:var(--accent)">内核 · 顶层预测标签</div>
+              <div class="t-body-emp" style="margin:.4vh 0;color:var(--accent)">商业行为预测</div>
+              <p class="t-body-sm">锁定高转化潜客与高退货预警人群；每条结论强制附蓝标证据依据。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下半区：三大分域用户画像 + SWOT 锚点（严禁混域） -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw;align-items:stretch">
+          <div class="card-accent" style="padding:2.2vh 1.6vw;display:flex;flex-direction:column;justify-content:space-between">
+            <div>
+              <div class="t-meta" style="margin-bottom:.6vh">画像 B · 主攻高转化 · 千问自然讨论</div>
+              <div class="t-h-prod" style="font-size:max(19px,1.4vw);color:#fff;margin-bottom:.8vh">参数待确认观望型</div>
+              <p class="t-body-sm" style="color:rgba(255,255,255,.88)">高频追问近视适配、含镜片总价与飞书兼容；消除参数黑盒即触发临门一脚转化。</p>
+            </div>
+            <div class="t-meta" style="border-top:1px solid rgba(255,255,255,.28);padding-top:1vh">SWOT · W 信息缺口 → O 门店验配破局</div>
+          </div>
+
+          <div class="card-fill" style="padding:2.2vh 1.6vw;display:flex;flex-direction:column;justify-content:space-between">
+            <div>
+              <div class="t-meta" style="margin-bottom:.6vh">画像 A · 颜值拉新 · 品类参照样本</div>
+              <div class="t-h-prod" style="font-size:max(19px,1.4vw);margin-bottom:.8vh">日常佩戴外观型</div>
+              <p class="t-body-sm">追求像普通光学眼镜般自然轻便，天然认同千问去极客化外观与日常穿搭属性。</p>
+            </div>
+            <div class="t-meta" style="border-top:1px solid var(--border-subtle);padding-top:1vh">SWOT · S 外观日常化优势 [C-ORG]</div>
+          </div>
+
+          <div class="card-fill" style="padding:2.2vh 1.6vw;display:flex;flex-direction:column;justify-content:space-between">
+            <div>
+              <div class="t-meta" style="margin-bottom:.6vh">画像 C · 高退货预警 · 品类参照样本</div>
+              <div class="t-h-prod" style="font-size:max(19px,1.4vw);margin-bottom:.8vh">体验谨慎防踩雷型</div>
+              <p class="t-body-sm">担忧强光看不清、佩戴压鼻与配镜麻烦，盲目下单极易退货，必须用实体试戴排雷。</p>
+            </div>
+            <div class="t-meta" style="border-top:1px solid var(--border-subtle);padding-top:1vh">SWOT · T 30–50% 退货红线 [R02-P22]</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P12 · S12 Manifesto + Ink Banner · 竞品错位 × 精准营销四个正确 ============ -->
+<section class="slide light" data-layout="S12" data-animate="manifesto" data-dark-bottom="1">
+  <div class="canvas-card" style="padding-bottom:0">
+    <div class="chrome-min tight">
+      <div class="l">ACT 02 · DIFFERENTIATED STRATEGY</div>
+      <div class="r">CH.4 精准营销「四个正确」× CH.2 场景衔接 · 12 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:flex;flex-direction:column;justify-content:space-between">
+      <div data-anim="line" style="display:grid;grid-template-columns:7.4fr 4.6fr;gap:3vw;align-items:start;padding-top:1vh">
+        <div style="display:flex;flex-direction:column;gap:1.4vh">
+          <div class="t-cat accent">CORE STRATEGY · 错位对标雷鸟 X3 PRO（8,999 元 · 76–78G）</div>
+          <div style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(4.8vw,8.6vh);line-height:1.06;letter-spacing:-.025em;color:var(--text-primary)">
+            先是一副<span style="color:var(--accent);font-weight:300">好眼镜</span>，<br/>才是一副 AI 眼镜。
+          </div>
+        </div>
+        <div style="padding-top:3.4vh;display:flex;flex-direction:column;gap:1.4vh;border-left:1px solid var(--grey-2);padding-left:2vw">
+          <p class="t-body" style="color:var(--text-primary)">
+            雷鸟 X3 Pro 主打全彩光波导极客路线；千问应借鉴完美日记「敏感肌」切口，抢占<strong>近视日常好戴</strong>蓝海。
+          </p>
+          <p class="t-body-sm">
+            所有循证痛点与实测素材可直接向下游 <strong>02 文本 / 08 社媒 / 09 电商 SGE</strong> 输送标准弹药。
+          </p>
+        </div>
+      </div>
+
+      <!-- 底部通栏 Ink 条 · 精准营销「四个正确」四列矩阵（底部预留 nav 安全区） -->
+      <div data-anim="up" style="background:var(--ink);color:var(--paper);margin:3vh -5vw 0;padding:3.4vh 5vw 7.6vh">
+        <div class="t-meta" style="color:rgba(255,255,255,.6);margin-bottom:2.2vh">PRECISION MARKETING · 精准营销「四个正确」× 数字营销五大要素落地矩阵</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2vw">
+          <div style="border-top:1px solid rgba(255,255,255,.24);padding-top:1.4vh">
+            <div class="t-meta" style="color:rgba(255,255,255,.65);margin-bottom:.8vh">01 · RIGHT AUDIENCE</div>
+            <div class="t-body-emp" style="color:var(--paper);margin-bottom:.6vh">正确的人</div>
+            <p class="t-body-sm" style="color:rgba(255,255,255,.78)">主攻画像 B（近视参数观望型），兼顾日常外观型与高退货防踩雷型。</p>
+          </div>
+          <div style="border-top:1px solid rgba(255,255,255,.24);padding-top:1.4vh">
+            <div class="t-meta" style="color:rgba(255,255,255,.65);margin-bottom:.8vh">02 · RIGHT MOMENT</div>
+            <div class="t-body-emp" style="color:var(--paper);margin-bottom:.6vh">正确的时间</div>
+            <p class="t-body-sm" style="color:rgba(255,255,255,.78)">种草追问期 → 决策试戴期 → 下单核验期，全链路打通 SICAS 闭环。</p>
+          </div>
+          <div style="border-top:1px solid rgba(255,255,255,.24);padding-top:1.4vh">
+            <div class="t-meta" style="color:rgba(255,255,255,.65);margin-bottom:.8vh">03 · RIGHT CHANNEL</div>
+            <div class="t-body-emp" style="color:var(--paper);margin-bottom:.6vh">正确的渠道</div>
+            <p class="t-body-sm" style="color:rgba(255,255,255,.78)">小红书截流疑问 × 线下光学门店预约验光称重 × 电商详情页承接转化。</p>
+          </div>
+          <div style="border-top:2px solid var(--accent-bright);padding-top:1.4vh">
+            <div class="t-meta" style="color:var(--accent-bright);margin-bottom:.8vh">04 · RIGHT CONTENT &amp; FAST</div>
+            <div class="t-body-emp" style="color:var(--accent-bright);margin-bottom:.6vh">正确的内容与衡量</div>
+            <p class="t-body-sm" style="color:rgba(255,255,255,.88)">150/400/600° 配镜实测重量表 + 置顶 FAQ + 含镜片透明价；首月追踪配镜转化与退货率。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P13 · S08 Duo Compare · v1.0 → v2.0 降门槛跃迁 + 提示词四要素封装 ============ -->
+<section class="slide grey" data-layout="S08" data-animate="duo-mirror">
+  <div class="canvas-card">
+    <div class="chrome-min tight">
+      <div class="l">ACT 03 · PRODUCTIZATION V1.0 → V2.0</div>
+      <div class="r">CH.1 第四代变革 × CH.4 提示词四要素 · 13 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:grid;grid-template-rows:auto 1fr auto;gap:2vh" class="nav-safe-bottom-tight">
+      <div data-anim="line" style="display:flex;flex-direction:column;gap:1vh">
+        <div class="t-meta">80% FRICTION CUT · 把「提示词四要素」工程化封装进工作台</div>
+        <h2 class="h-xl-zh" style="font-size:min(4.2vw,7.4vh);line-height:1.06">从高门槛学术原型，进化为 3 分钟商业洞察台</h2>
+      </div>
+
+      <div class="duo-compare" style="margin-top:2.2vh">
+        <div class="col">
+          <div class="col-tag"><span class="num">01</span> BEFORE · V1.0 原型</div>
+          <div class="col-ttl" style="font-size:min(3.2vw,5.6vh)">学术算法实验台</div>
+          <p class="col-desc">逻辑硬核但操作门槛高：打开锁死只读模板、满屏 6 个专业 Tab、裸露 ±τ 数学滑块，普通同学与品牌运营难以上手。</p>
+          <ul class="col-list">
+            <li>跨 4 弹窗与 6 Tab 点击 12+ 次，上传前强制手工拆分三层样本</li>
+            <li>常驻 1/3 对话侧栏与刺眼红色警告条，挤压核心决策视野</li>
+            <li>用户需自己反复手写长段提示词，且无法防止模型编造引用编号</li>
+          </ul>
+        </div>
+
+        <span class="vrule"></span>
+
+        <div class="col accent">
+          <div class="col-tag"><span class="num">02</span> AFTER · V2.0 公网工作台</div>
+          <div class="col-ttl" style="font-size:min(3.2vw,5.6vh)">商业 Autopilot 平台</div>
+          <p class="col-desc">清爽项目大厅 + 纯 Web 万能投递箱（PDF/Word/CSV 自动分层去水军）+ 3 步流水线 + 3 档业务开关 + 按需 Ctrl+K 副驾驶。</p>
+          <ul class="col-list">
+            <li><strong>提示词四要素工程封装</strong>：角色 + 任务 + 白名单 ID 约束 + JSON 格式全内置于「✨ 按需微调」</li>
+            <li>内置「青岚鲜乳茶 / 素颜研社」2 套 30 秒跨品类示例包，任意品类自动归纳痛点</li>
+            <li>Sealos 公网单容器部署（服务端托管额度 + 7 天沙盒 + 一键导出 300DPI Word）</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="t-meta" style="color:var(--text-secondary)">
+        CH.1 第四代营销变革 · 从“自己写好一条文案/Prompt”，跃迁到“工程化指挥 AI 批量稳定产出并挑出最好的”。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P14 · S22 Image Hero · 全班扫码实操 & 2 分钟 Live Demo ============ -->
+<section class="slide light" data-layout="S22" data-animate="image-hero">
+  <div class="canvas-card" style="padding:0;display:flex;flex-direction:column;overflow:hidden">
+    <div class="chrome-min s22-top-bar">
+      <div class="l">ACT 03 · LIVE SEALOS DEPLOYMENT</div>
+      <div class="r">全班现场扫码实操 · 14 / 16</div>
+    </div>
+    <div data-anim="img" style="position:relative;flex:0 0 54%;overflow:hidden;background:var(--grey-1)">
+      <img src="images/14-live-demo-qr-21x9.png" data-image-slot="s22-hero-21x9" alt="InsightBench v2.0 公网项目大厅实机界面与扫码体验二维码" loading="eager"
+           style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center">
+      <div data-anim="title-block" style="position:absolute;left:5vw;top:5vh;background:var(--paper);padding:2.4vh 2.4vw;max-width:30vw;border-top:3px solid var(--accent);z-index:2">
+        <div class="t-meta" style="color:var(--accent);margin-bottom:1vh">SCAN TO LAUNCH · 零配置即刻体验</div>
+        <div style="font-family:var(--sans),var(--sans-zh);font-weight:200;font-size:min(3.1vw,5.4vh);line-height:1.12;letter-spacing:-.02em;color:var(--text-primary)">
+          <span style="white-space:nowrap">全班扫码实操</span><br/><span style="white-space:nowrap">两分钟真机演示</span>
+        </div>
+      </div>
+    </div>
+
+    <div data-anim="kpi" class="image-hero-body" style="padding:3.4vh 5vw 7.2vh">
+      <div style="display:flex;flex-direction:column;gap:1.4vh;max-width:46ch">
+        <div class="t-cat accent">PUBLIC CLOUD · SEALOS 单容器在线运行</div>
+        <p class="t-body" style="line-height:1.55">
+          服务端统一托管免费 AI 额度，每人自动分配独立 7 天访客沙盒，手机扫码或电脑点击链接即可零门槛上手：
+        </p>
+        <div>
+          <a class="live-launch-btn" href="https://mqnyebnoakrc.sealoshzh.site" target="_blank" rel="noopener">
+            https://mqnyebnoakrc.sealoshzh.site ↗
+          </a>
+        </div>
+      </div>
+      <div class="image-hero-stats" style="gap:2vw">
+        <div style="display:flex;flex-direction:column;gap:.8vh">
+          <div style="height:1px;background:var(--ink)"></div>
+          <div class="t-meta">DEMO 01 · 30 SEC</div>
+          <div class="kpi-hero" style="font-weight:200;font-size:min(2.6vw,4.6vh);line-height:1.05;letter-spacing:-.02em;white-space:nowrap">0 幻觉</div>
+          <div style="height:1px;background:var(--border-subtle);margin-top:auto"></div>
+          <p class="body-sm">点蓝标秒开五矿 P4 原文；一键剔除水军看 753 → 467 实时重算</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:.8vh">
+          <div style="height:1px;background:var(--ink)"></div>
+          <div class="t-meta">DEMO 02 · 60 SEC</div>
+          <div class="kpi-hero" style="font-weight:200;font-size:min(2.6vw,4.6vh);line-height:1.05;letter-spacing:-.02em;white-space:nowrap">跨品类</div>
+          <div style="height:1px;background:var(--border-subtle);margin-top:auto"></div>
+          <p class="body-sm">点「青岚鲜乳茶」全自动跑通 4 阶段 Autopilot 输出茶饮策略</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:.8vh">
+          <div style="height:2px;background:var(--accent)"></div>
+          <div class="t-meta" style="color:var(--accent)">DEMO 03 · 30 SEC</div>
+          <div class="kpi-hero" style="font-weight:200;font-size:min(2.6vw,4.6vh);line-height:1.05;letter-spacing:-.02em;color:var(--accent);white-space:nowrap">现场改稿</div>
+          <div style="height:1px;background:var(--border-subtle);margin-top:auto"></div>
+          <p class="body-sm">请老师现场点题输入微调方向，3 秒定向重写并一键导出 Word</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P15 · S04 Six Cells · 冷静复盘：AIGC 五大局限 × 大数据双刃剑 ============ -->
+<section class="slide dark" data-layout="S04" data-animate="grid-reveal">
+  <div class="canvas-card">
+    <div class="chrome-min tight">
+      <div class="l">ACT 04 · BOUNDARIES &amp; AI AUDIT</div>
+      <div class="r">CH.4 AIGC 五大局限 × 大数据双刃剑 · 15 / 16</div>
+    </div>
+
+    <div style="flex:1;padding:0;display:grid;grid-template-rows:auto 1fr;gap:1.8vh" class="nav-safe-bottom-tight">
+      <div data-anim="line" style="display:flex;flex-direction:column;gap:1vh">
+        <div class="t-meta" style="color:var(--accent-bright)">TECH FOR GOOD · 清晰界定「AI 辅助提效」与「代码 + 人类底线」</div>
+        <h2 class="h-xl-zh" style="font-size:min(4.0vw,7.0vh);line-height:1.06;color:var(--paper)">用实战逐条回应 AIGC 五大局限与技术向善</h2>
+      </div>
+
+      <div class="sub-grid-3-2" style="margin-top:1.4vh">
+        <div class="sub-card">
+          <span class="nb-corner">01</span>
+          <i data-lucide="shield-check"></i>
+          <div class="ttl">内容质量不稳定</div>
+          <p class="desc">AI 分钟级通读百页研报；Python 锁死页码、证据白名单与 6 项硬闸门，治好“一本正经胡说八道”。</p>
+        </div>
+
+        <div class="sub-card">
+          <span class="nb-corner">02</span>
+          <i data-lucide="file-check"></i>
+          <div class="ttl">版权与溯源争议</div>
+          <p class="desc">每一条引用强制标明机构与页码出处，严守学术与商业合规引用边界，不侵占原创数据归属。</p>
+        </div>
+
+        <div class="sub-card">
+          <span class="nb-corner">03</span>
+          <i data-lucide="compass"></i>
+          <div class="ttl">缺乏突破性创意</div>
+          <p class="desc">AI 擅长组合与多版本改写；核心破局主张「先是一副好眼镜」与渠道取舍始终由人类洞察拍板。</p>
+        </div>
+
+        <div class="sub-card">
+          <span class="nb-corner">04</span>
+          <i data-lucide="lock"></i>
+          <div class="ttl">伦理与大数据双刃剑</div>
+          <p class="desc">仅采公开脱敏评论、7 天沙盒不留隐私；拒绝杀熟与控评，用数据消除消费信息差、降低退货浪费。</p>
+        </div>
+
+        <div class="sub-card">
+          <span class="nb-corner">05</span>
+          <i data-lucide="users"></i>
+          <div class="ttl">复合型人才稀缺</div>
+          <p class="desc">打破“懂营销不懂工程”的跨界断层，本小组将营销模型、Python 量化与 AI 产品整合成完整闭环。</p>
+        </div>
+
+        <div class="sub-card accent">
+          <span class="nb-corner">Σ</span>
+          <i data-lucide="package-check"></i>
+          <div class="ttl">完整交付与审计留痕</div>
+          <p class="desc">Sealos 公网活系统 + 含 300DPI 图表与方法论/控评/复核附录的 Word 报告 + GitHub 开源与 6 项自动化测试。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ P16 · SWISS-CLOSING-ASCII · 左 IKB+ASCII 宣言 / 右 Ch.3 能力闭环 ============ -->
+<section class="slide split" data-layout="SWISS-CLOSING-ASCII" data-animate="split-statement">
+  <div class="canvas-card">
+    <div class="split-half">
+      <!-- 左半 · IKB 宣言 + ASCII 呼吸场 -->
+      <div class="half b-accent" style="padding:5.6vh 3.8vw 7vh;justify-content:space-between;position:relative;overflow:hidden">
+        <canvas class="ascii-bg" aria-hidden="true"></canvas>
+        <div class="chrome-min" style="margin-bottom:0;position:relative;z-index:1">
+          <div class="l">16 / 16</div>
+          <div class="r">CLOSING MANIFESTO</div>
+        </div>
+
+        <div data-anim="manifesto" style="display:flex;flex-direction:column;gap:2vh;position:relative;z-index:1">
+          <div class="t-meta" style="color:rgba(255,255,255,.8);letter-spacing:.2em">FINAL TAKEAWAY · 首尾呼应课堂终极之问</div>
+          <h2 style="font-family:var(--sans),var(--sans-zh);font-size:min(4.6vw,8.4vh);line-height:1.06;letter-spacing:-.025em;font-weight:200;color:#fff">
+            先是一副好眼镜，<br/>才是一副 <span style="font-style:italic;font-weight:300">AI 眼镜</span>。
+          </h2>
+          <div style="font-family:var(--sans),var(--sans-zh);font-size:max(16px,1.05vw);line-height:1.62;color:rgba(255,255,255,.88);font-weight:400;max-width:38ch;margin-top:1vh">
+            对 AIGC 商业洞察亦然：先是一套可核验的证据链，才是一份敢落地的 AI 策略。技术的边界，由我们的洞察与创造力定义。
+          </div>
+        </div>
+
+        <div data-anim="signature" style="display:flex;justify-content:space-between;align-items:end;border-top:1px solid rgba(255,255,255,.26);padding-top:2vh;position:relative;z-index:1">
+          <div class="t-meta" style="color:rgba(255,255,255,.72)">千问 AI 眼镜 × INSIGHTBENCH V2.0</div>
+          <div class="t-meta" style="color:rgba(255,255,255,.72)">THANK YOU</div>
+        </div>
+      </div>
+
+      <!-- 右半 · Ch.3 数字营销三大核心能力闭环 -->
+      <div class="half" style="padding:5.6vh 3.8vw 7vh;justify-content:space-between">
+        <div class="chrome-min" style="margin-bottom:0">
+          <div class="l">CH.3 职业图谱与能力闭环</div>
+          <div class="r">03 COMPETENCIES</div>
+        </div>
+
+        <div data-anim="rules" style="display:flex;flex-direction:column;gap:0">
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:2vw;align-items:start;padding:2.6vh 0;border-top:1px solid var(--border-subtle)">
+            <div style="font-family:var(--sans);font-weight:200;font-size:min(4.0vw,7.2vh);line-height:.9;color:var(--text-primary)">01</div>
+            <div>
+              <h3 style="font-family:var(--sans),var(--sans-zh);font-weight:500;font-size:max(19px,1.55vw);line-height:1.25;letter-spacing:-.015em;color:var(--text-primary);margin-bottom:.8vh">数据分析 · 入场券（数据策略类）</h3>
+              <p class="t-body-sm">6 份研报勘误 + 753 条三层评论 Python 量化分析，告别“凭感觉”，让每一次判断有据可依。</p>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:2vw;align-items:start;padding:2.6vh 0;border-top:1px solid var(--border-subtle)">
+            <div style="font-family:var(--sans);font-weight:200;font-size:min(4.0vw,7.2vh);line-height:.9;color:var(--text-primary)">02</div>
+            <div>
+              <h3 style="font-family:var(--sans),var(--sans-zh);font-weight:500;font-size:max(19px,1.55vw);line-height:1.25;letter-spacing:-.015em;color:var(--text-primary);margin-bottom:.8vh">内容与 AI 工程 · 引擎（AI 营销类）</h3>
+              <p class="t-body-sm">将提示词四要素封装为可复用公网工作台，实现“指挥 AI 稳定产出并精准挑选”。</p>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:2vw;align-items:start;padding:2.6vh 0;border-top:1px solid var(--border-subtle);border-bottom:2px solid var(--accent)">
+            <div style="font-family:var(--sans);font-weight:200;font-size:min(4.0vw,7.2vh);line-height:.9;color:var(--accent)">03</div>
+            <div>
+              <h3 style="font-family:var(--sans),var(--sans-zh);font-weight:500;font-size:max(19px,1.55vw);line-height:1.25;letter-spacing:-.015em;color:var(--accent);margin-bottom:.8vh">消费者洞察 · 分水岭（运营投放类）</h3>
+              <p class="t-body-sm">拒绝自嗨、深读评论区，贯通 SICAS 与「四个正确」——交出「懂平台、懂数据、懂用户 + 会造 AI 工具」的答卷。</p>
+            </div>
+          </div>
+        </div>
+
+        <div data-anim="foot" class="t-meta" style="color:var(--text-helper);text-align:right">→ 感谢老师与各位同学 · 欢迎提问与现场点题测试</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div id="nav"></div>
+
+<script>
+/* =============== WebGL 网格背景 (瑞士风专用) ===============
+   极简移动网格 + 微弱点阵叠加,营造"工业感、精准感"
+   - 主网格: 缓慢漂移的细线网格
+   - 次级: 鼠标附近的极细点阵微扰
+   - 颜色: 跟随主题(浅底深线 / 深底亮线),配合 mix-blend-mode
+*/
+const VS = `attribute vec2 position;void main(){gl_Position=vec4(position,0.0,1.0);}`;
+
+const FS = `precision highp float;
+uniform vec2 u_resolution;
+uniform float u_time;
+uniform vec2 u_mouse;
+uniform float u_dark; // 0 = light, 1 = dark
+uniform vec3 u_accent;
+
+float gridLine(vec2 uv, float spacing, float thickness){
+  vec2 g = abs(fract(uv / spacing) - 0.5);
+  float d = min(g.x, g.y);
+  return 1.0 - smoothstep(thickness - 0.005, thickness + 0.005, d);
+}
+
+float dot2(vec2 p){ return dot(p,p); }
+
+void main(){
+  vec2 uv = gl_FragCoord.xy / u_resolution.xy;
+  float aspect = u_resolution.x / u_resolution.y;
+  vec2 p = uv;
+  p.x *= aspect;
+
+  // 缓慢平移
+  vec2 drift = vec2(u_time * 0.008, u_time * 0.005);
+  vec2 gp = p + drift;
+
+  // 主细网格 (大间距)
+  float mainGrid = gridLine(gp, 0.12, 0.012);
+  // 次级网格 (更细更密)
+  float subGrid = gridLine(gp, 0.024, 0.04) * 0.4;
+
+  // 鼠标附近的强化
+  vec2 m = u_mouse;
+  m.x *= aspect;
+  float md = length(p - m);
+  float mInfluence = exp(-md * 4.0) * 0.5;
+
+  float gridStrength = (mainGrid + subGrid * 0.5) * (0.45 + mInfluence);
+
+  // 点阵 (作为基底)
+  vec2 dotGrid = fract(gp * 50.0) - 0.5;
+  float dotMask = 1.0 - smoothstep(0.05, 0.14, length(dotGrid));
+  // 用低频噪声调制点阵密度
+  float wave = sin(gp.x * 1.4 + u_time * 0.15) * cos(gp.y * 1.6 - u_time * 0.12);
+  dotMask *= smoothstep(-0.3, 0.6, wave) * 0.6;
+
+  // 颜色: 浅底用深线条,深底用浅线条;高亮处带 accent 痕迹
+  vec3 lineColor = mix(vec3(0.08), vec3(0.92), u_dark);
+  vec3 bgColor = mix(vec3(0.97, 0.97, 0.96), vec3(0.06, 0.06, 0.07), u_dark);
+
+  // accent 暗示 (鼠标附近偷渡一点 accent 色)
+  vec3 col = bgColor;
+  col = mix(col, lineColor, gridStrength * 0.55);
+  col = mix(col, lineColor, dotMask * 0.35);
+  col = mix(col, u_accent, mInfluence * 0.18);
+
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const mouse={x:0.5,y:0.5};
+addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth;mouse.y=1-e.clientY/innerHeight});
+
+function bootGL(canvasId, fsSrc){
+  const canvas=document.getElementById(canvasId);
+  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
+  if(!gl) return ()=>false;
+  const mk=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);return sh};
+  const prog=gl.createProgram();
+  gl.attachShader(prog,mk(gl.VERTEX_SHADER,VS));
+  gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,fsSrc));
+  gl.linkProgram(prog);gl.useProgram(prog);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(prog,'position');
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const lRes=gl.getUniformLocation(prog,'u_resolution');
+  const lT=gl.getUniformLocation(prog,'u_time');
+  const lM=gl.getUniformLocation(prog,'u_mouse');
+  const lD=gl.getUniformLocation(prog,'u_dark');
+  const lA=gl.getUniformLocation(prog,'u_accent');
+  const resize=()=>{
+    const d=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=innerWidth*d;canvas.height=innerHeight*d;
+    gl.viewport(0,0,canvas.width,canvas.height);
+  };
+  addEventListener('resize',resize);resize();
+
+  // 读取 CSS 变量,把 accent 颜色塞进 shader
+  function readAccent(){
+    const cs = getComputedStyle(document.documentElement);
+    const hex = cs.getPropertyValue('--accent').trim() || '#002FA7';
+    const m = hex.match(/^#([0-9a-f]{6})$/i);
+    if(!m) return [0, 0.18, 0.65];
+    const n = parseInt(m[1], 16);
+    return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+  }
+  let accent = readAccent();
+  let dark = 0;
+
+  return (tSec, isDark)=>{
+    if(isDark !== undefined) dark = isDark ? 1 : 0;
+    accent = readAccent();
+    gl.uniform2f(lRes,canvas.width,canvas.height);
+    gl.uniform1f(lT,tSec);
+    gl.uniform2f(lM,mouse.x,mouse.y);
+    gl.uniform1f(lD,dark);
+    gl.uniform3f(lA,accent[0],accent[1],accent[2]);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+    return true;
+  };
+}
+// canvas-mode / low-power: skip WebGL draw loop (no active RAF loop)
+let darkMode=false;
+let gridCtrl=null, gridRAF=0, gridT0=Date.now();
+function startGrid(){
+  if(document.body.classList.contains('canvas-mode') || window.__lowPowerMode || gridRAF) return;
+  if(!gridCtrl) gridCtrl = bootGL('bg-grid',FS);
+  if(!gridCtrl) return;
+  gridT0=Date.now();
+  function loop(){
+    if(window.__lowPowerMode){gridRAF=0;return;}
+    const t=(Date.now()-gridT0)/1000;
+    gridCtrl(t, darkMode);
+    gridRAF=requestAnimationFrame(loop);
+  }
+  gridRAF=requestAnimationFrame(loop);
+}
+function stopGrid(){
+  if(gridRAF) cancelAnimationFrame(gridRAF);
+  gridRAF=0;
+}
+if(document.body.classList.contains('canvas-mode')){
+  const c=document.getElementById('bg-grid');
+  if(c) c.remove();
+}else{
+  startGrid();
+}
+addEventListener('swiss-low-power-change', e=>{e.detail.on ? stopGrid() : startGrid();});
+
+// =============== 导航 ===============
+const deck=document.getElementById('deck');
+const slides=deck.querySelectorAll('.slide');
+const nav=document.getElementById('nav');
+let idx=0,total=slides.length,lock=false;
+
+deck.style.width=(total*100)+'vw';
+
+slides.forEach((s,i)=>{
+  const b=document.createElement('button');
+  b.className='dot';b.dataset.i=i;b.setAttribute('aria-label','Page '+(i+1));
+  b.onclick=()=>go(i);
+  nav.appendChild(b);
+});
+
+function go(n){
+  if(lock)return;
+  idx=Math.max(0,Math.min(total-1,n));
+  window.__currentSlideIndex = idx;
+  deck.style.transform=`translateX(${-idx*100}vw)`;
+  nav.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===idx));
+  const el=slides[idx];
+  const isDark = el.classList.contains('dark') || el.classList.contains('accent') || el.dataset.darkBottom === '1';
+  document.body.classList.toggle('dark-bg', isDark);
+  darkMode = isDark;
+  if(window.__playSlide) setTimeout(()=>window.__playSlide(idx), 450);
+  lock=true;setTimeout(()=>lock=false,700);
+}
+
+/* =============== ESC 索引视图 =============== */
+let overviewOn=false;
+const ov=document.createElement('div');
+ov.id='overview';
+ov.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(250,250,248,.96);backdrop-filter:blur(12px);display:none;overflow-y:auto;padding:2.2vh 3vw';
+document.body.appendChild(ov);
+
+function buildOverview(){
+  ov.innerHTML='';
+  const grid=document.createElement('div');
+  grid.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:1.3vh 1.3vw;max-width:76vw;margin:0 auto';
+  slides.forEach((s,i)=>{
+    const card=document.createElement('div');
+    card.style.cssText='cursor:pointer;overflow:hidden;border:2px solid '+(i===idx?'var(--accent)':'rgba(0,0,0,.12)')+';transition:border-color .2s';
+    card.onmouseenter=()=>card.style.borderColor='rgba(0,0,0,.4)';
+    card.onmouseleave=()=>card.style.borderColor=i===idx?'var(--accent)':'rgba(0,0,0,.12)';
+    const wrap=document.createElement('div');
+    const isDark = s.classList.contains('dark') || s.classList.contains('accent');
+    wrap.style.cssText='width:100%;aspect-ratio:16/9;overflow:hidden;position:relative;pointer-events:none;background:'+(isDark?'var(--ink)':'var(--paper)');
+    const clone=s.cloneNode(true);
+    clone.style.cssText='width:100vw;height:100vh;transform:scale('+(0.76/4.15)+');transform-origin:top left;position:absolute;top:0;left:0;pointer-events:none';
+    wrap.appendChild(clone);
+    const label=document.createElement('div');
+    /* ESC 索引卡 label */
+  label.style.cssText='padding:4px 8px;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);opacity:.75';
+    label.textContent=(i+1)+' / '+total;
+    card.appendChild(wrap);
+    card.appendChild(label);
+    card.onclick=()=>{toggleOverview();go(i)};
+    grid.appendChild(card);
+  });
+  ov.appendChild(grid);
+}
+
+function toggleOverview(){
+  overviewOn=!overviewOn;
+  if(overviewOn){buildOverview();ov.style.display='block';}
+  else{ov.style.display='none';}
+}
+
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();toggleOverview();return;}
+  if(e.key && e.key.toLowerCase()==='b' && !e.metaKey && !e.ctrlKey && !e.altKey){
+    e.preventDefault();
+    window.__setLowPowerMode(!window.__lowPowerMode);
+    return;
+  }
+  if(overviewOn)return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '||e.key==='ArrowDown'){
+    if(window.__pipeAdvance && window.__pipeAdvance()) return;
+    go(idx+1);
+    return;
+  }
+  if(e.key==='ArrowLeft'||e.key==='PageUp'||e.key==='ArrowUp')go(idx-1);
+  if(e.key==='Home')go(0);
+  if(e.key==='End')go(total-1);
+});
+
+let wheelTO=null,wheelAcc=0;
+addEventListener('wheel',e=>{
+  wheelAcc+=e.deltaY+e.deltaX;
+  if(Math.abs(wheelAcc)>50){
+    if(wheelAcc>0 && window.__pipeAdvance && window.__pipeAdvance()){
+      wheelAcc=0;
+    }else{
+      go(idx+(wheelAcc>0?1:-1));wheelAcc=0;
+    }
+  }
+  clearTimeout(wheelTO);wheelTO=setTimeout(()=>wheelAcc=0,150);
+},{passive:true});
+
+let tx=0,ty=0;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{
+  const dx=(e.changedTouches[0].clientX-tx);
+  const dy=(e.changedTouches[0].clientY-ty);
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){
+    if(dx<0 && window.__pipeAdvance && window.__pipeAdvance()) return;
+    go(idx+(dx<0?1:-1));
+  }
+},{passive:true});
+
+const initialSlideParam = new URLSearchParams(location.search).get('slide');
+const initialSlide = initialSlideParam ? Number(initialSlideParam) - 1 : 0;
+go(Number.isFinite(initialSlide) ? initialSlide : 0);
+</script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script>lucide.createIcons();</script>
+
+<!-- Motion One 动效引擎 (与原模板一致) -->
+<script type="module">
+let motion;
+try {
+  motion = await import('./assets/motion.min.js');
+} catch(e1) {
+  try {
+    motion = await import('https://cdn.jsdelivr.net/npm/motion@11.11.17/+esm');
+  } catch(e2) {
+    console.warn('[motion] local + CDN both failed, disabling animations', e1, e2);
+    document.querySelectorAll('[data-anim]').forEach(el=>{el.style.opacity='1';el.style.transform='none'});
+    document.querySelectorAll('[data-animate="pipeline"] [data-anim]').forEach(el=>el.style.opacity='1');
+  }
+}
+
+if(motion){
+  const { animate } = motion;
+  document.body.classList.add('motion-ready');
+
+  /* ============================================================
+     IBM Carbon Motion · 每个 recipe 服务一种表达
+     不是一刀切的 stagger,而是把动效绑在内容语义上
+     ============================================================ */
+  const EASE_PROD       = [.2, 0, .38, .9];
+  const EASE_ENTRY_EXP  = [0, 0, .3, 1];
+
+  const slides = [...document.querySelectorAll('.slide')];
+  let lastIdx = -1;
+
+  function resetAnims(slide){
+    slide.querySelectorAll('[data-anim]').forEach(el=>{
+      el.style.opacity='';
+      el.style.transform='';
+    });
+    /* 同时复位需要被 recipe 接管的元素 */
+    slide.querySelectorAll('.row-fill,.tl-node,.stack-block,.bar-tower,.sub-card,.col,.vrule,.kpi-cell')
+      .forEach(el=>{el.style.cssText = el.dataset._origCss || el.style.cssText;});
+  }
+
+  /* ---------- 通用工具 ---------- */
+  const fade = (el, opts={})=>animate(el,
+    {opacity:[0,1], y:[opts.y ?? 12, 0]},
+    {duration:opts.duration ?? .6, delay:opts.delay ?? 0,
+     easing:opts.easing ?? EASE_ENTRY_EXP});
+
+  /* ---------- recipe: hero · 封面索引 ----------
+     大编号一个个亮起 → 索引行最后落定 */
+  function rHero(slide, all){
+    const numRows = [...slide.querySelectorAll('.cover-row')];
+    const rest = all.filter(el=>!numRows.length || el !== numRows[0]);
+    /* 先入: chrome 240ms */
+    const chrome = slide.querySelector('.chrome-min');
+    if(chrome) animate(chrome, {opacity:[0,1]}, {duration:.24, easing:EASE_PROD});
+    /* 大编号 01/02/03 像点名一样依次亮 */
+    numRows.forEach((row, i)=>{
+      animate(row, {opacity:[0,1], x:[-12,0]},
+        {duration:.5, delay:.15 + i*.18, easing:EASE_ENTRY_EXP});
+    });
+    /* 索引底栏最后慢慢落定 */
+    const idx = slide.querySelector('[data-anim="line"]');
+    if(idx) fade(idx, {delay:.15 + numRows.length*.18 + .1, duration:.5, y:6});
+  }
+
+  /* ---------- recipe: progression · 1× → 10× → 1000× ----------
+     节点依次入场,每个节点的数字单独"递进生长"营造跃迁 */
+  function rProgression(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+
+    const nodes = [...slide.querySelectorAll('.tl-node')];
+    nodes.forEach((node, i)=>{
+      const base = .35 + i*.32;          /* 节点之间间隔大,营造时间感 */
+      /* 整个节点先轻微浮入 */
+      animate(node, {opacity:[0,1], y:[14, 0]},
+        {duration:.55, delay:base, easing:EASE_ENTRY_EXP});
+      /* 再让 multi(数字)从 .85 scale 弹到 1,延迟 100ms */
+      const multi = node.querySelector('.multi');
+      if(multi) animate(multi, {scale:[.92, 1], opacity:[0,1]},
+        {duration:.5, delay:base + .12, easing:EASE_ENTRY_EXP});
+    });
+
+    /* 底部 KPI 4 列最后落定,内部 60ms stagger */
+    const kpis = [...slide.querySelectorAll('.kpi-cell')];
+    kpis.forEach((cell, i)=>{
+      animate(cell, {opacity:[0,1], y:[8, 0]},
+        {duration:.4, delay:1.4 + i*.07, easing:EASE_PROD});
+    });
+  }
+
+  /* ---------- recipe: statement · 大宣言 ----------
+     左半屏标题逐行落下,右半屏 leaked 信息晚 600ms 进 */
+  function rStatement(slide, all){
+    const halves = [...slide.querySelectorAll('.half')];
+    if(halves.length === 2){
+      animate(halves[0], {opacity:[0,1], y:[18,0]},
+        {duration:.7, delay:0, easing:EASE_ENTRY_EXP});
+      animate(halves[1], {opacity:[0,1], y:[18,0]},
+        {duration:.7, delay:.6, easing:EASE_ENTRY_EXP});
+    } else {
+      /* P9 Index Card — 三行像盖章一样依次落 */
+      const head = slide.querySelector('[data-anim="line"]');
+      if(head) fade(head, {duration:.5, y:6});
+      const blocks = all.filter(el=>el !== head);
+      blocks.forEach((el, i)=>{
+        animate(el, {opacity:[0,1], y:[20,0]},
+          {duration:.55, delay:.25 + i*.18, easing:EASE_ENTRY_EXP});
+      });
+    }
+  }
+
+  /* ---------- recipe: grid-reveal · 五个定义 ----------
+     卡片按 nb-corner 序号 01→02→03→04→05→Σ 依次揭示 */
+  function rGridReveal(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+    const cards = [...slide.querySelectorAll('.sub-card')];
+    cards.forEach((card, i)=>{
+      animate(card, {opacity:[0,1], y:[20,0], scale:[.96, 1]},
+        {duration:.5, delay:.3 + i*.09, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: stack-build · 三层架构 ----------
+     中间 thin 先入 → 上层 fat skills 从顶推下 → 下层 application 从底推上 */
+  function rStackBuild(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+
+    const blocks = [...slide.querySelectorAll('.stack-block')];
+    /* 先入: 中间薄层(LAYER 02) */
+    if(blocks[1]) animate(blocks[1], {opacity:[0,1], scaleY:[.85, 1]},
+      {duration:.55, delay:.3, easing:EASE_ENTRY_EXP});
+    /* 上推下: LAYER 01 fat skills 从顶部 push down */
+    if(blocks[0]) animate(blocks[0], {opacity:[0,1], y:[-22, 0]},
+      {duration:.6, delay:.6, easing:EASE_ENTRY_EXP});
+    /* 下推上: LAYER 03 application 从底部 push up */
+    if(blocks[2]) animate(blocks[2], {opacity:[0,1], y:[22, 0]},
+      {duration:.6, delay:.6, easing:EASE_ENTRY_EXP});
+
+    const foot = slide.querySelector('.t-meta');
+    if(foot) animate(foot, {opacity:[0,1]}, {duration:.3, delay:1.3, easing:EASE_PROD});
+  }
+
+  /* ---------- recipe: measure-up · YC KPI 塔 ----------
+     塔从底部 scaleY 0→1 生长 + 数字最后弹入 */
+  function rMeasureUp(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+
+    const towers = [...slide.querySelectorAll('.bar-tower')];
+    towers.forEach((tower, i)=>{
+      const block = tower.querySelector('.body-block');
+      if(block){
+        block.style.transformOrigin = 'bottom center';
+        animate(block, {opacity:[0,1], scaleY:[.05, 1]},
+          {duration:.7, delay:.35 + i*.12, easing:EASE_ENTRY_EXP});
+      }
+      /* cap (顶部图标) 等柱体长好后弹入 */
+      const cap = tower.querySelector('.cap');
+      if(cap) animate(cap, {opacity:[0,1], y:[-8, 0]},
+        {duration:.4, delay:.85 + i*.12, easing:EASE_PROD});
+    });
+  }
+
+  /* ---------- recipe: bar-grow · 90% 价值分布 ----------
+     标题先入 → hairline 从中点向两侧 stroke draw → bar 依次 width 0→target → 数值 fade in */
+  function rBarGrow(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+
+    /* 中部 hairline:从 100% width 0 拉到 100% (transformOrigin: center) */
+    const midRow = slide.querySelector('[data-anim="up"]');
+    if(midRow){
+      const midLabel = midRow.querySelector('.t-cat');
+      const midLine = midRow.querySelector('div[style*="height:1px"]');
+      if(midLabel) animate(midLabel, {opacity:[0,1], x:[-8,0]},
+        {duration:.4, delay:.4, easing:EASE_PROD});
+      if(midLine){
+        midLine.style.transformOrigin = 'center';
+        animate(midLine, {opacity:[0,1], scaleX:[0, 1]},
+          {duration:.55, delay:.5, easing:EASE_ENTRY_EXP});
+      }
+    }
+
+    /* bar 行依次 width 增长 */
+    const fills = [...slide.querySelectorAll('.row-fill')];
+    const labels = [...slide.querySelectorAll('.row-lbl')];
+    const values = [...slide.querySelectorAll('.row-val')];
+    fills.forEach((fill, i)=>{
+      const target = fill.dataset.w || fill.style.width || '0%';
+      fill.style.width = '0%';
+      if(labels[i]) animate(labels[i], {opacity:[0,1], x:[-12,0]},
+        {duration:.35, delay:.35 + i*.09, easing:EASE_PROD});
+      animate(fill, {width:['0%', target]},
+        {duration:.55, delay:.42 + i*.09, easing:EASE_ENTRY_EXP});
+      if(values[i]) animate(values[i], {opacity:[0,1]},
+        {duration:.3, delay:.82 + i*.09, easing:EASE_PROD});
+    });
+  }
+
+  /* ---------- recipe: duo-mirror · Latent vs Deterministic ----------
+     左 80ms 入,vrule 从中心 scaleY 0→1,右 240ms 入 */
+  function rDuoMirror(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.6, y:10});
+
+    const cols = [...slide.querySelectorAll('.duo-compare .col')];
+    const vrule = slide.querySelector('.duo-compare .vrule');
+    if(cols[0]) animate(cols[0], {opacity:[0,1], x:[-24, 0]},
+      {duration:.65, delay:.4, easing:EASE_ENTRY_EXP});
+    if(vrule){
+      vrule.style.transformOrigin = 'center';
+      animate(vrule, {opacity:[0,1], scaleY:[0, 1]},
+        {duration:.55, delay:.55, easing:EASE_ENTRY_EXP});
+    }
+    if(cols[1]) animate(cols[1], {opacity:[0,1], x:[24, 0]},
+      {duration:.65, delay:.7, easing:EASE_ENTRY_EXP});
+
+    const foot = slide.querySelector('.t-meta');
+    if(foot) animate(foot, {opacity:[0,1]}, {duration:.3, delay:1.3, easing:EASE_PROD});
+  }
+
+  /* ---------- recipe: split-statement · 收尾 ----------
+     左黑半屏的 once / forever 错位入场;右白半屏 takeaway list 后跟 */
+  function rSplitStatement(slide, all){
+    const halves = [...slide.querySelectorAll('.half')];
+    /* 左黑半屏 — once 先入,forever 间隔 600ms */
+    if(halves[0]){
+      animate(halves[0], {opacity:[0,1]}, {duration:.4, easing:EASE_PROD});
+      const kpis = halves[0].querySelectorAll('.kpi-thin');
+      kpis.forEach((k, i)=>{
+        animate(k, {opacity:[0,1], y:[24,0]},
+          {duration:.7, delay:.25 + i*.55, easing:EASE_ENTRY_EXP});
+      });
+    }
+    /* 右白半屏 — list 三条依次入,在左侧 once 出现后开始 */
+    if(halves[1]){
+      animate(halves[1], {opacity:[0,1]}, {duration:.4, delay:.3, easing:EASE_PROD});
+      const items = halves[1].querySelectorAll('.takeaway-list li');
+      items.forEach((li, i)=>{
+        animate(li, {opacity:[0,1], x:[20, 0]},
+          {duration:.45, delay:1.0 + i*.12, easing:EASE_ENTRY_EXP});
+      });
+    }
+  }
+
+  /* ---------- recipe: timeline-walk · P11 横向 evolution ----------
+     标题先入 → 横轴虚线 scaleX 拉开(伪) → 5 个 dot 按年代依次 scale 入 → label 跟随 */
+  function rTimelineWalk(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const tl = slide.querySelector('.timeline-h');
+    if(tl) animate(tl, {opacity:[0,1]}, {duration:.4, delay:.35, easing:EASE_PROD});
+
+    const nodes = [...slide.querySelectorAll('.timeline-h .th-node')];
+    nodes.forEach((node, i)=>{
+      const base = .55 + i*.18;
+      const dot = node.querySelector('.dot');
+      const label = node.querySelector('.label');
+      if(dot){
+        dot.style.transformOrigin='center';
+        animate(dot, {opacity:[0,1], scale:[.2, 1]},
+          {duration:.45, delay:base, easing:EASE_ENTRY_EXP});
+      }
+      if(label){
+        const fromY = node.classList.contains('up') ? 8 : -8;
+        /* 保留 CSS 的水平居中 translateX(-50%),避免动效覆盖后 label 与 dot 错位 */
+        animate(label, {opacity:[0,1], transform:[`translate(-50%, ${fromY}px)`, 'translate(-50%, 0px)']},
+          {duration:.5, delay:base + .12, easing:EASE_ENTRY_EXP});
+      }
+    });
+
+    const foot = slide.querySelector('.t-meta');
+    if(foot) animate(foot, {opacity:[0,1]}, {duration:.3, delay:1.7, easing:EASE_PROD});
+  }
+
+  /* ---------- recipe: manifesto · P12 Form & Found ----------
+     副标先入 → 大字两段错峰落 → 底部 ink 通栏条从下推上 */
+  function rManifesto(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head){
+      const cat = head.querySelector('.t-cat');
+      const title = head.querySelector('div:nth-child(2)');
+      if(cat) animate(cat, {opacity:[0,1], x:[-10,0]},
+        {duration:.4, delay:.1, easing:EASE_PROD});
+      if(title) animate(title, {opacity:[0,1], y:[26, 0]},
+        {duration:.85, delay:.3, easing:EASE_ENTRY_EXP});
+    }
+    /* 底部 ink 条从下推入 */
+    const foot = [...slide.querySelectorAll('[data-anim="up"]')];
+    foot.forEach((el, i)=>{
+      animate(el, {opacity:[0,1], y:[40, 0]},
+        {duration:.75, delay:.85 + i*.12, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: three-forces · P13 ----------
+     左 ink hero 先入 → 右 3 张卡按 1/2/3 依次从右滑入 + 每张大数字单独弹入 */
+  function rThreeForces(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.5, y:8});
+
+    const grid = slide.querySelector('[data-anim="up"]');
+    if(grid) animate(grid, {opacity:[0,1]}, {duration:.3, delay:.3, easing:EASE_PROD});
+
+    const heroBlock = grid?.querySelector(':scope > div:first-child');
+    if(heroBlock) animate(heroBlock, {opacity:[0,1], x:[-26, 0]},
+      {duration:.6, delay:.4, easing:EASE_ENTRY_EXP});
+
+    const cards = grid ? [...grid.querySelectorAll(':scope > div:nth-child(2) > .card-fill')] : [];
+    cards.forEach((card, i)=>{
+      const base = .6 + i*.18;
+      animate(card, {opacity:[0,1], x:[28, 0]},
+        {duration:.6, delay:base, easing:EASE_ENTRY_EXP});
+      const num = card.querySelector(':scope > div:first-child');
+      if(num) animate(num, {opacity:[0,1], scale:[.7, 1]},
+        {duration:.5, delay:base + .15, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: loop-form · P14 自学闭环 ----------
+     左 4 步像台阶依次入 → 右环图节点按时钟顺序入 → 中心 improves scale 入 */
+  function rLoopForm(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const grid = slide.querySelector('[data-anim="up"]');
+    if(grid) animate(grid, {opacity:[0,1]}, {duration:.3, delay:.35, easing:EASE_PROD});
+
+    /* 左侧 4 步台阶,每步从左滑入 */
+    const steps = grid ? [...grid.querySelectorAll(':scope > div:first-child > div')] : [];
+    steps.forEach((step, i)=>{
+      animate(step, {opacity:[0,1], x:[-18, 0]},
+        {duration:.5, delay:.5 + i*.14, easing:EASE_ENTRY_EXP});
+    });
+
+    /* 右侧 SVG 节点 (4 个 circle + label) 按 01→04 顺序入 */
+    const svg = grid?.querySelector('svg');
+    if(svg){
+      const ring = svg.querySelector('circle:first-of-type');
+      if(ring) animate(ring, {opacity:[0,.25]}, {duration:.5, delay:.6, easing:EASE_PROD});
+
+      const nodeCircles = [...svg.querySelectorAll('circle')].slice(1);
+      nodeCircles.forEach((c, i)=>{
+        c.style.transformOrigin = `${c.getAttribute('cx')}px ${c.getAttribute('cy')}px`;
+        animate(c, {opacity:[0,1], scale:[.4, 1]},
+          {duration:.45, delay:.7 + i*.16, easing:EASE_ENTRY_EXP});
+      });
+
+      const arrows = [...svg.querySelectorAll('path[marker-end]')];
+      arrows.forEach((p, i)=>{
+        animate(p, {opacity:[0,1]},
+          {duration:.4, delay:.85 + i*.16, easing:EASE_PROD});
+      });
+
+      const center = [...svg.querySelectorAll('text')].slice(-2);
+      center.forEach((t, i)=>{
+        animate(t, {opacity:[0,1], scale:[.7, 1]},
+          {duration:.5, delay:1.55 + i*.1, easing:EASE_ENTRY_EXP});
+      });
+    }
+  }
+
+  /* ---------- recipe: matrix-fill · P15 skill 矩阵 ----------
+     标题入 → 12 张卡按对角线波 (i+j) 扫入 → 底部 20,000 大数字最后 fade 入 */
+  function rMatrixFill(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const matrix = slide.querySelector('[data-anim="up"]');
+    if(!matrix) return;
+    animate(matrix, {opacity:[0,1]}, {duration:.3, delay:.35, easing:EASE_PROD});
+
+    const cards = [...matrix.children];
+    const cols = 6;
+    cards.forEach((card, i)=>{
+      const row = Math.floor(i/cols), col = i%cols;
+      const wave = (row + col) * .055;
+      animate(card, {opacity:[0,1], y:[14, 0], scale:[.92, 1]},
+        {duration:.42, delay:.5 + wave, easing:EASE_ENTRY_EXP});
+    });
+
+    /* 底部 20,000 区块 */
+    const foot = [...slide.querySelectorAll('[data-anim="up"]')][1];
+    if(foot){
+      animate(foot, {opacity:[0,1], y:[18, 0]},
+        {duration:.7, delay:1.4, easing:EASE_ENTRY_EXP});
+      const bigNum = foot.querySelector('div:nth-child(1) > div:nth-child(2)');
+      if(bigNum) animate(bigNum, {opacity:[0,1], scale:[.94, 1]},
+        {duration:.7, delay:1.55, easing:EASE_ENTRY_EXP});
+    }
+  }
+
+  /* ---------- recipe: field-notes · P16 散点观察 ----------
+     标题入 → 6 张卡按"散点"乱序延迟入,微小旋转复位 */
+  function rFieldNotes(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const grid = slide.querySelector('[data-anim="up"]');
+    if(!grid) return;
+    animate(grid, {opacity:[0,1]}, {duration:.3, delay:.35, easing:EASE_PROD});
+
+    /* 散点顺序: 用一个稍微打乱的索引数组,营造"乱中有序"感 */
+    const order = [0, 3, 1, 4, 2, 5];
+    const cards = [...grid.children];
+    order.forEach((idx, i)=>{
+      const card = cards[idx];
+      if(!card) return;
+      animate(card, {opacity:[0,1], y:[18, 0], rotate:[(idx%2?-.6:.6), 0]},
+        {duration:.55, delay:.5 + i*.11, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: system-diagram · P17 三圆系统图 ----------
+     标题入 → SVG 三组图依次入 + 中间同心圆从外向内 scale 入 → 下方注释列依次入 */
+  function rSystemDiagram(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const stage = slide.querySelector('[data-anim="up"]');
+    if(!stage) return;
+    animate(stage, {opacity:[0,1]}, {duration:.3, delay:.35, easing:EASE_PROD});
+
+    const svgs = [...stage.querySelectorAll('svg')];
+    svgs.forEach((svg, i)=>{
+      const base = .55 + i*.22;
+      const circles = [...svg.querySelectorAll('circle')];
+      /* 中间是同心圆: 从外圈到内圈依次 scale 入 */
+      if(circles.length > 1){
+        circles.forEach((c, j)=>{
+          c.style.transformOrigin = `${c.getAttribute('cx')}px ${c.getAttribute('cy')}px`;
+          animate(c, {opacity:[0,1], scale:[.4, 1]},
+            {duration:.5, delay:base + j*.13, easing:EASE_ENTRY_EXP});
+        });
+      } else if(circles[0]){
+        circles[0].style.transformOrigin = `${circles[0].getAttribute('cx')}px ${circles[0].getAttribute('cy')}px`;
+        animate(circles[0], {opacity:[0,1], scale:[.4, 1]},
+          {duration:.5, delay:base, easing:EASE_ENTRY_EXP});
+      }
+      const labels = [...svg.querySelectorAll('text')];
+      labels.forEach((t, j)=>{
+        animate(t, {opacity:[0,1]},
+          {duration:.4, delay:base + .25 + j*.06, easing:EASE_PROD});
+      });
+    });
+
+    /* 下方注释列 */
+    const cols = [...stage.querySelectorAll(':scope > div:last-child > div')];
+    cols.forEach((col, i)=>{
+      animate(col, {opacity:[0,1], y:[12, 0]},
+        {duration:.45, delay:1.3 + i*.1, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: why-now · P18 三列 + 巨大底数 ----------
+     标题入 → 三列文本入 → 三个底部巨数 01/02/03 错峰 scale 落定 */
+  function rWhyNow(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.55, y:10});
+
+    const grid = slide.querySelector('[data-anim="up"]');
+    if(!grid) return;
+    animate(grid, {opacity:[0,1]}, {duration:.3, delay:.35, easing:EASE_PROD});
+
+    const cols = [...grid.children];
+    cols.forEach((col, i)=>{
+      const base = .5 + i*.16;
+      const body = col.querySelector(':scope > div:not(:last-child)');
+      const big = col.querySelector(':scope > div:last-child');
+      if(body) animate(body, {opacity:[0,1], y:[14, 0]},
+        {duration:.55, delay:base, easing:EASE_ENTRY_EXP});
+      if(big) animate(big, {opacity:[0,1], scale:[.7, 1]},
+        {duration:.7, delay:base + .35, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ---------- recipe: four-cards · P19 4 列卡片 ----------
+     顶部红线 scaleX 0→1 → 标题入 → 4 卡按 01-04 依次入 */
+  function rFourCards(slide, all){
+    /* 顶部红线 */
+    const topRule = slide.querySelector('[data-anim="line"] > div:first-child');
+    if(topRule){
+      topRule.style.transformOrigin = 'left center';
+      animate(topRule, {opacity:[0,1], scaleX:[0, 1]},
+        {duration:.5, delay:.1, easing:EASE_ENTRY_EXP});
+    }
+
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head){
+      const title = head.querySelector(':scope > div:nth-child(2)');
+      if(title) animate(title, {opacity:[0,1], y:[14, 0]},
+        {duration:.55, delay:.4, easing:EASE_ENTRY_EXP});
+    }
+
+    const grid = slide.querySelector('[data-anim="up"]');
+    if(!grid) return;
+    animate(grid, {opacity:[0,1]}, {duration:.3, delay:.55, easing:EASE_PROD});
+
+    const cards = [...grid.children];
+    cards.forEach((card, i)=>{
+      animate(card, {opacity:[0,1], y:[18, 0]},
+        {duration:.55, delay:.7 + i*.13, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ============ P20 · Stacked KPI Ledger · 4 行账单逐行点亮 + 行间发丝从左画 ============ */
+  function rStackedLedger(slide, all){
+    const ledger = slide.querySelector('[data-anim="ledger"]');
+    if(!ledger) return;
+    animate(ledger, {opacity:[0,1]}, {duration:.3, delay:.1, easing:EASE_PROD});
+
+    const rows = [...ledger.querySelectorAll('.ledger-row')];
+    rows.forEach((row, i)=>{
+      const base = .25 + i*.18;
+      const num   = row.querySelector('.ledger-num');
+      const label = row.querySelector('.ledger-label');
+      const icon  = row.querySelector('.ledger-icon');
+      if(num)   animate(num,   {opacity:[0,1], y:[20, 0]},   {duration:.7,  delay:base,        easing:EASE_ENTRY_EXP});
+      if(label) animate(label, {opacity:[0,1], x:[-12, 0]},  {duration:.55, delay:base + .12, easing:EASE_ENTRY_EXP});
+      if(icon)  animate(icon,  {opacity:[0,1], scale:[.6,1]},{duration:.55, delay:base + .22, easing:EASE_ENTRY_EXP});
+    });
+  }
+
+  /* ============ P21 · Tech Spec Sheet · 标题分行 / KPI 顶线画出 + count 风感 / 竖线弹起 / 底巨数 ============ */
+  function rTechSpec(slide, all){
+    const head = slide.querySelector('[data-anim="line"]');
+    if(head) fade(head, {duration:.5, y:8});
+
+    const main = slide.querySelector('[data-anim="up"]');
+    if(main){
+      animate(main, {opacity:[0,1]}, {duration:.3, delay:.25, easing:EASE_PROD});
+
+      /* 左大标题分行 */
+      const titleLines = main.querySelector(':scope > div:first-child > div:first-child');
+      if(titleLines){
+        animate(titleLines, {opacity:[0,1], y:[18, 0]}, {duration:.7, delay:.35, easing:EASE_ENTRY_EXP});
+      }
+      const titleNote = main.querySelector(':scope > div:first-child > div:nth-child(2)');
+      if(titleNote){
+        animate(titleNote, {opacity:[0,1], y:[10, 0]}, {duration:.5, delay:.95, easing:EASE_ENTRY_EXP});
+      }
+
+      /* 三 KPI · 顶线 scaleX + 数字 fade-up + 副文字 */
+      const kpis = [...main.querySelectorAll(':scope > div:not([data-anim]):not(:first-child)')];
+      kpis.forEach((kpi, i)=>{
+        const base = .55 + i*.18;
+        const topRule = kpi.querySelector(':scope > div:first-child');
+        if(topRule){
+          topRule.style.transformOrigin = 'left center';
+          animate(topRule, {scaleX:[0,1], opacity:[0,1]}, {duration:.5, delay:base, easing:EASE_ENTRY_EXP});
+        }
+        const num = kpi.querySelector('.kpi-num');
+        if(num) animate(num, {opacity:[0,1], y:[14, 0]}, {duration:.6, delay:base + .15, easing:EASE_ENTRY_EXP});
+        const otherKids = [...kpi.children].filter(el=>el !== topRule && el !== num);
+        otherKids.forEach((el, j)=>{
+          animate(el, {opacity:[0,1]}, {duration:.4, delay:base + .25 + j*.05, easing:EASE_PROD});
+        });
+      });
+
+    }
+
+    /* 底部 hero 区: 巨数 + goal + tags + 右下竖线 */
+    const hero = slide.querySelector('[data-anim="hero"]');
+    if(hero){
+      animate(hero, {opacity:[0,1]}, {duration:.3, delay:1.3, easing:EASE_PROD});
+      const bottomHero = hero.querySelector('.bottom-hero');
+      if(bottomHero) animate(bottomHero, {opacity:[0,1], y:[24, 0], scale:[.92, 1]}, {duration:.7, delay:1.4, easing:EASE_ENTRY_EXP});
+      const middle = hero.querySelector(':scope > div:nth-child(2)');
+      if(middle){
+        const kids = [...middle.children];
+        kids.forEach((el, i)=>{
+          if(el.style && el.style.background === 'var(--ink)'){
+            el.style.transformOrigin = 'left center';
+            animate(el, {scaleX:[0,1], opacity:[0,1]}, {duration:.5, delay:1.6 + i*.1, easing:EASE_ENTRY_EXP});
+          } else {
+            animate(el, {opacity:[0,1], y:[10, 0]}, {duration:.5, delay:1.55 + i*.1, easing:EASE_ENTRY_EXP});
+          }
+        });
+      }
+      /* 右下: 文字先入, 9 根竖线再从底部 scaleY 弹起 */
+      const right = hero.querySelector(':scope > div:nth-child(3)');
+      if(right){
+        const rightText = right.querySelector(':scope > div:last-child');
+        if(rightText) animate(rightText, {opacity:[0,1], y:[10, 0]}, {duration:.5, delay:1.85, easing:EASE_ENTRY_EXP});
+      }
+      const bars = slide.querySelectorAll('[data-anim="bars"] .vbar');
+      bars.forEach((bar, i)=>{
+        bar.style.transformOrigin = 'bottom';
+        animate(bar, {scaleY:[0,1], opacity:[0,1]}, {duration:.5, delay:2.0 + i*.04, easing:EASE_ENTRY_EXP});
+      });
+    }
+  }
+
+  /* ============ P22 · Image Hero · 图缓推 + 标题白块从左滑入 + 三 KPI 顶线画出 ============ */
+  function rImageHero(slide, all){
+    const img = slide.querySelector('[data-anim="img"] img');
+    if(img){
+      animate(img, {opacity:[0,1], scale:[1.06, 1]}, {duration:1.1, delay:.05, easing:EASE_ENTRY_EXP});
+    }
+
+    const titleBlock = slide.querySelector('[data-anim="title-block"]');
+    if(titleBlock){
+      titleBlock.style.transformOrigin = 'left center';
+      animate(titleBlock, {opacity:[0,1], scaleX:[0, 1]}, {duration:.7, delay:.45, easing:EASE_ENTRY_EXP});
+      const titleText = titleBlock.querySelector('div');
+      if(titleText) animate(titleText, {opacity:[0,1]}, {duration:.4, delay:.85, easing:EASE_PROD});
+    }
+
+    const kpiWrap = slide.querySelector('[data-anim="kpi"]');
+    if(kpiWrap){
+      animate(kpiWrap, {opacity:[0,1]}, {duration:.3, delay:.7, easing:EASE_PROD});
+
+      /* 段落 */
+      const para = kpiWrap.querySelector(':scope > div:first-child');
+      if(para) animate(para, {opacity:[0,1], y:[14, 0]}, {duration:.6, delay:.85, easing:EASE_ENTRY_EXP});
+
+      /* 三列 KPI · 顶线 scaleX + 数字升起 */
+      const cols = [...kpiWrap.querySelectorAll(':scope > div:nth-child(2) > div')];
+      cols.forEach((col, i)=>{
+        const base = 1.1 + i*.18;
+        const topRule = col.querySelector(':scope > div:first-child');
+        if(topRule){
+          topRule.style.transformOrigin = 'left center';
+          animate(topRule, {scaleX:[0,1], opacity:[0,1]}, {duration:.5, delay:base, easing:EASE_ENTRY_EXP});
+        }
+        const cat = col.querySelector('.t-meta');
+        if(cat) animate(cat, {opacity:[0,1]}, {duration:.4, delay:base + .15, easing:EASE_PROD});
+        const hero = col.querySelector('.kpi-hero');
+        if(hero) animate(hero, {opacity:[0,1], y:[18, 0]}, {duration:.7, delay:base + .25, easing:EASE_ENTRY_EXP});
+        const handled = new Set([topRule, cat, hero]);
+        [...col.children]
+          .filter(el => !handled.has(el))
+          .forEach((el, j)=>{
+            animate(el, {opacity:[0,1]}, {duration:.4, delay:base + .45 + j*.05, easing:EASE_PROD});
+          });
+      });
+    }
+  }
+
+  const RECIPES = {
+    'hero': rHero,
+    'progression': rProgression,
+    'statement': rStatement,
+    'grid-reveal': rGridReveal,
+    'stack-build': rStackBuild,
+    'measure-up': rMeasureUp,
+    'bar-grow': rBarGrow,
+    'duo-mirror': rDuoMirror,
+    'split-statement': rSplitStatement,
+    'timeline-walk': rTimelineWalk,
+    'manifesto': rManifesto,
+    'three-forces': rThreeForces,
+    'loop-form': rLoopForm,
+    'matrix-fill': rMatrixFill,
+    'field-notes': rFieldNotes,
+    'system-diagram': rSystemDiagram,
+    'why-now': rWhyNow,
+    'four-cards': rFourCards,
+    'stacked-ledger': rStackedLedger,
+    'tech-spec': rTechSpec,
+    'image-hero': rImageHero,
+  };
+
+  function revealStatic(slide){
+    resetAnims(slide);
+    document.getAnimations?.().forEach(a=>a.cancel());
+    slide.querySelectorAll('[data-anim],.row-fill,.tl-node,.stack-block,.bar-tower,.sub-card,.col,.vrule,.kpi-cell,.card-fill,.card-accent,.card-ink')
+      .forEach(el=>{
+        el.style.opacity='1';
+        el.style.transform='none';
+      });
+  }
+
+  function playSlide(i){
+    const slide = slides[i];
+    if(!slide) return;
+    lastIdx = i;
+
+    if(window.__lowPowerMode){
+      revealStatic(slide);
+      return;
+    }
+
+    resetAnims(slide);
+
+    /* 关键:[data-anim] 容器很多时候只是占位标记,真正的几何动画在子元素上.
+       默认强制 reveal 所有 [data-anim] 容器, recipe 想做块入场时用 motion 的 {opacity:[0,1]} 会自动覆盖 */
+    slide.querySelectorAll('[data-anim]').forEach(el=>{
+      el.style.opacity = '1';
+      el.style.transform = 'none';
+    });
+
+    const all = [...slide.querySelectorAll('[data-anim]')];
+    const recipe = slide.dataset.animate;
+    const fn = RECIPES[recipe];
+    if(fn){ fn(slide, all); return; }
+
+    /* fallback: 平凡 fade */
+    if(all.length) animate(all, {opacity:[0,1], y:[12,0]},
+      {duration:.6, delay:i=>i*.08, easing:EASE_ENTRY_EXP});
+  }
+
+  window.__playSlide = playSlide;
+  window.__pipeAdvance = ()=>false;  /* 当前 deck 不用 pipeline recipe */
+
+  playSlide(window.__currentSlideIndex || 0);
+}
+</script>
+
+<script>
+/* ============== ASCII 点阵呼吸场 · IKB 封面/封底专用 ==============
+   sin/cos 二维噪声场驱动字符显隐,营造工业仪表板的"涌动呼吸"质感.
+   纯 canvas 2D, mix-blend-mode:screen 让字符在 IKB 底色上自然发亮.
+   用法:在需要呼吸场的容器(.canvas-card 或 split .half.b-accent)内首位插入
+        <canvas class="ascii-bg" aria-hidden="true">,本脚本会自动扫描并启动. */
+(function(){
+  const canvases = [...document.querySelectorAll('canvas.ascii-bg')];
+  if(!canvases.length) return;
+
+  const PALETTE = '   ...:::---+++***◦◦••▢▣';
+  const CELL = 16;
+  const FONT_SIZE = 13;
+
+  function setup(c){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = c.getBoundingClientRect();
+    if(rect.width < 4 || rect.height < 4) return false;
+    c.width = Math.round(rect.width * dpr);
+    c.height = Math.round(rect.height * dpr);
+    c.__dpr = dpr;
+    c.__w = rect.width;
+    c.__h = rect.height;
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const mono = (getComputedStyle(document.documentElement).getPropertyValue('--mono') || 'JetBrains Mono, monospace').trim();
+    ctx.font = `500 ${FONT_SIZE}px ${mono}`;
+    ctx.textBaseline = 'top';
+    c.__ctx = ctx;
+    return true;
+  }
+
+  function draw(c, t){
+    if(!c.__ctx) return;
+    const ctx = c.__ctx, w = c.__w, h = c.__h;
+    ctx.clearRect(0, 0, w, h);
+    const cols = Math.ceil(w / CELL);
+    const rows = Math.ceil(h / CELL);
+    for(let r=0; r<rows; r++){
+      for(let cc=0; cc<cols; cc++){
+        const n = (
+          Math.sin(cc * 0.18 + t) +
+          Math.sin(r * 0.24 - t * 0.7) +
+          Math.sin((cc + r) * 0.12 + t * 0.45) +
+          Math.sin(Math.hypot(cc - cols * 0.5, r - rows * 0.5) * 0.16 - t * 0.55)
+        ) / 4; // [-1, 1]
+        const v = (n + 1) / 2; // [0, 1]
+        if(v < 0.22) continue;
+        const idx = Math.min(PALETTE.length - 1, Math.floor(v * PALETTE.length));
+        const ch = PALETTE[idx];
+        if(ch === ' ') continue;
+        const alpha = 0.08 + (v - 0.22) * 0.55;
+        ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+        ctx.fillText(ch, cc * CELL, r * CELL);
+      }
+    }
+  }
+
+  function resizeAll(){ canvases.forEach(setup); }
+  let pending = null;
+  window.addEventListener('resize', ()=>{
+    if(window.__lowPowerMode) return;
+    if(pending) cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(resizeAll);
+  }, {passive:true});
+
+  let t0 = performance.now();
+  let frame = 0, asciiRAF = 0, running = false;
+  function tick(now){
+    if(!running || window.__lowPowerMode){running=false;asciiRAF=0;return;}
+    const t = (now - t0) / 1000 * 0.55;
+    frame++;
+    canvases.forEach(c=>{
+      // 离屏 slide 降帧:每 4 帧渲染一次,在屏 slide 每帧渲染
+      const slide = c.closest('.slide');
+      const rect = slide ? slide.getBoundingClientRect() : null;
+      const onscreen = rect && rect.right > 0 && rect.left < window.innerWidth;
+      if(!onscreen && (frame & 3) !== 0) return;
+      draw(c, t);
+    });
+    asciiRAF = requestAnimationFrame(tick);
+  }
+  function start(){
+    if(running || window.__lowPowerMode) return;
+    resizeAll();
+    t0 = performance.now();
+    frame = 0;
+    running = true;
+    asciiRAF = requestAnimationFrame(tick);
+  }
+  function stop(){
+    running = false;
+    if(asciiRAF) cancelAnimationFrame(asciiRAF);
+    if(pending) cancelAnimationFrame(pending);
+    asciiRAF = 0;
+    pending = null;
+    canvases.forEach(c=>{
+      if(c.__ctx) c.__ctx.clearRect(0,0,c.__w || 0,c.__h || 0);
+    });
+  }
+  addEventListener('swiss-low-power-change', e=>{e.detail.on ? stop() : start();});
+  start();
+})();
+</script>
+</body>
+</html>

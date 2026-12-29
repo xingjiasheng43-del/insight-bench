@@ -4,7 +4,7 @@
 .env
 .vscode
 .idea
-data/
+/data/
 frontend/node_modules
 frontend/dist
 frontend/.tmp_build
@@ -15,5 +15,6 @@ backend/tests/.test_data
 .pytest_cache
 pytest-of-*
 start.ps1
+presentation/
 *.md
 !README.md

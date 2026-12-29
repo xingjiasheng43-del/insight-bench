@@ -1,0 +1,126 @@
+{
+  "overall": {
+    "name": "全样本",
+    "n": 753,
+    "pos": 253,
+    "neg": 75,
+    "neu": 425,
+    "pos_pct": 33.6,
+    "neg_pct": 10.0,
+    "neu_pct": 56.4,
+    "mean": 0.113,
+    "median": 0.068
+  },
+  "by_platform": [
+    {
+      "name": "小红书",
+      "n": 467,
+      "pos": 76,
+      "neg": 72,
+      "neu": 319,
+      "pos_pct": 16.3,
+      "neg_pct": 15.4,
+      "neu_pct": 68.3,
+      "mean": -0.009,
+      "median": 0.006
+    },
+    {
+      "name": "微博",
+      "n": 286,
+      "pos": 177,
+      "neg": 3,
+      "neu": 106,
+      "pos_pct": 61.9,
+      "neg_pct": 1.0,
+      "neu_pct": 37.1,
+      "mean": 0.312,
+      "median": 0.34
+    }
+  ],
+  "by_note": [
+    {
+      "name": "小红书评论_WAIC千问展台最让我意外.md",
+      "n": 41,
+      "pos": 7,
+      "neg": 8,
+      "neu": 26,
+      "pos_pct": 17.1,
+      "neg_pct": 19.5,
+      "neu_pct": 63.4,
+      "mean": -0.046,
+      "median": 0.0
+    },
+    {
+      "name": "小红书评论_视线即鼠标千问N1Pro首发实测.md",
+      "n": 95,
+      "pos": 16,
+      "neg": 5,
+      "neu": 74,
+      "pos_pct": 16.8,
+      "neg_pct": 5.3,
+      "neu_pct": 77.9,
+      "mean": 0.055,
+      "median": 0.026
+    },
+    {
+      "name": "小红书评论_这可能就是目前可玩性最高的AI眼镜.md",
+      "n": 331,
+      "pos": 53,
+      "neg": 59,
+      "neu": 219,
+      "pos_pct": 16.0,
+      "neg_pct": 17.8,
+      "neu_pct": 66.2,
+      "mean": -0.023,
+      "median": 0.001
+    },
+    {
+      "name": "微博评论_千问AI眼镜N1Pro何同学.md",
+      "n": 286,
+      "pos": 177,
+      "neg": 3,
+      "neu": 106,
+      "pos_pct": 61.9,
+      "neg_pct": 1.0,
+      "neu_pct": 37.1,
+      "mean": 0.312,
+      "median": 0.34
+    }
+  ],
+  "xhs_only": {
+    "name": "小红书",
+    "n": 467,
+    "pos": 76,
+    "neg": 72,
+    "neu": 319,
+    "pos_pct": 16.3,
+    "neg_pct": 15.4,
+    "neu_pct": 68.3,
+    "mean": -0.009,
+    "median": 0.006
+  },
+  "clean": {
+    "name": "剔除微博(任务型评论)",
+    "n": 467,
+    "pos": 76,
+    "neg": 72,
+    "neu": 319,
+    "pos_pct": 16.3,
+    "neg_pct": 15.4,
+    "neu_pct": 68.3,
+    "mean": -0.009,
+    "median": 0.006
+  },
+  "qianwen_direct": {
+    "name": "千问直接相关三篇",
+    "n": 422,
+    "pos": 200,
+    "neg": 16,
+    "neu": 206,
+    "pos_pct": 47.4,
+    "neg_pct": 3.8,
+    "neu_pct": 48.8,
+    "mean": 0.219,
+    "median": 0.162
+  }
+}
